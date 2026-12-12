@@ -80,7 +80,7 @@ const KirtanExplorer: React.FC<KirtanExplorerProps> = ({ onClose, onPlayTrack })
           <Music className={`w-5 h-5 ${theme.colors.accent}`} />
           Past Kirtan
         </h2>
-        <button onClick={onClose} className={`p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}>
+        <button onClick={onClose} aria-label="Close" className={`p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}>
           <X className="w-5 h-5" />
         </button>
       </div>

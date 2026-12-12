@@ -1,19 +1,29 @@
-import React, { useEffect, useRef, useState } from 'react';
-import { 
-  Play, Pause, Radio, Loader2, Moon, Mic, Square, 
-  ListMusic, SkipBack, SkipForward, Repeat, 
-  Repeat1, WifiOff, Globe, Search, Download, X, Heart
+import React, { useCallback, useEffect, useRef, useState } from 'react';
+import { createPortal } from 'react-dom';
+import {
+  Play, Pause, Radio, Loader2, Moon, Mic, Square,
+  ListMusic, SkipBack, SkipForward, Repeat,
+  Repeat1, WifiOff, Globe, Search, X, Heart, Cast, RefreshCw, CalendarClock, ChevronRight,
 } from 'lucide-react';
-import { STREAM_URL } from '../constants';
-import { ConnectionStatus } from '../types';
-import WaveVisualizer from './WaveVisualizer';
 import RecordingsList from './RecordingsList';
 import KirtanExplorer from './KirtanExplorer';
-import FavoritesList, { FavoriteItem } from './FavoritesList';
-import { DirectoryEntry } from '../services/sgpcService';
-import { useTheme } from '../contexts/ThemeContext'; 
+import FavoritesList from './FavoritesList';
+import DutySchedule from './DutySchedule';
+import SettingsPanel from './SettingsPanel';
+import { useDutyRoster } from './useDutyRoster';
+import { DirectoryEntry, findTrackUrlByTitle } from '../services/sgpcService';
+import { useTheme } from '../contexts/ThemeContext';
+import { getPlayerEngine, EngineState, QueueItem, RepeatMode } from '../services/playerEngine';
+import { FavoriteItem, isFavorite, toggleFavorite, loadFavorites, migrateFavorites, isRemoteHttpUrl } from '../services/favorites';
+import { LIVE_STREAMS, resolveLiveStream, HUKAMNAMA_AUDIO_URL, KATHA_AUDIO_URL } from '../services/streams';
+import { useSettings, getSettings } from '../services/settings';
+import { formatLocalTime } from '../services/dutyService';
+import { rescheduleDutyAlerts, onDutyAlertTapped } from '../services/dutyNotifications';
+import {
+  ChunkedFileWriter, startAudioCapture, startStatusRecording, startAudioClipRecording,
+  ActiveRecording, AudioCapture, StatusMode, STATUS_MAX_SECONDS, webUrlFor,
+} from '../services/recorder';
 
-// Capacitor Imports
 import { Filesystem, Directory, FileInfo } from '@capacitor/filesystem';
 import { Capacitor } from '@capacitor/core';
 import { Toast } from '@capacitor/toast';
@@ -21,892 +31,645 @@ import { Toast } from '@capacitor/toast';
 // --- AUTO-IMPORT IMAGES ---
 const imagesGlob = import.meta.glob('../assets/darbar-sahib-pics/*.{jpg,jpeg,png,webp}', { eager: true });
 // @ts-ignore
-const localImages = Object.values(imagesGlob).map(img => img.default);
+const localImages: string[] = Object.values(imagesGlob).map((img) => img.default);
+const FALLBACK_IMAGE = 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Golden_Temple_India.jpg/800px-Golden_Temple_India.jpg';
 
-const FALLBACK_IMAGE = "https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Golden_Temple_India.jpg/800px-Golden_Temple_India.jpg";
-
-type LoopMode = 'off' | 'all' | 'one';
 type PlayerMode = 'live' | 'local' | 'remote';
+type Panel = null | 'favorites' | 'explorer' | 'recordings' | 'duties' | 'settings';
 
-// --- Helper: Scrolling Title ---
-const ScrollingTitle: React.FC<{ text: string, className?: string }> = ({ text, className }) => {
+const isNative = Capacitor.isNativePlatform();
+const toast = (text: string, duration: 'short' | 'long' = 'short') => Toast.show({ text, duration }).catch(() => {});
+const isUserFile = (f: FileInfo) => !f.name.startsWith('.') && /\.(webm|mp3|aac|m4a)$/i.test(f.name);
+const fmt = (s: number) => {
+  if (!Number.isFinite(s) || s < 0) return '0:00';
+  const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60), sec = String(Math.floor(s % 60)).padStart(2, '0');
+  return h ? `${h}:${String(m).padStart(2, '0')}:${sec}` : `${m}:${sec}`;
+};
+
+/** Overlays render into <body> so they cover the whole screen on any device size. */
+const Overlay: React.FC<{ children: React.ReactNode }> = ({ children }) => createPortal(<div className="fixed inset-0 z-50">{children}</div>, document.body);
+
+const ScrollingTitle: React.FC<{ text: string; className?: string }> = ({ text, className }) => {
+  const long = text.length > 22;
   return (
-    <div className="w-full overflow-hidden relative flex justify-center mask-fade group cursor-default">
-      <style>{`
-        .mask-fade {
-          mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
-          -webkit-mask-image: linear-gradient(to right, transparent 0%, black 10%, black 90%, transparent 100%);
-        }
-        @keyframes marquee {
-          0% { transform: translateX(0); }
-          100% { transform: translateX(-50%); }
-        }
-        .animate-marquee {
-          display: flex;
-          width: fit-content;
-          animation: marquee 25s linear infinite;
-        }
-        .group:hover .animate-marquee {
-          animation-play-state: paused;
-        }
-        @keyframes ripple {
-          0% { transform: scale(0.5); opacity: 0; }
-          50% { transform: scale(1.2); opacity: 1; }
-          100% { transform: scale(1); opacity: 0; }
-        }
-        .animate-ripple {
-          animation: ripple 0.6s ease-out forwards;
-        }
-      `}</style>
-      <div className={`animate-marquee whitespace-nowrap gap-12 px-4 ${className}`}>
-         <span>{text}</span>
-         <span aria-hidden="true">{text}</span>
+    <div className="w-full overflow-hidden relative flex justify-center" style={long ? { WebkitMaskImage: 'linear-gradient(to right, transparent 0%, black 8%, black 92%, transparent 100%)' } : undefined}>
+      <style>{`@keyframes marquee { 0% { transform: translateX(0); } 100% { transform: translateX(-50%); } }`}</style>
+      <div className={`whitespace-nowrap flex gap-12 px-4 ${className}`} style={long ? { animation: 'marquee 25s linear infinite', width: 'max-content' } : undefined}>
+        <span>{text}</span>
+        {long && <span aria-hidden="true">{text}</span>}
       </div>
     </div>
   );
 };
 
+interface PendingSave {
+  tmpPath: string;          // relative to Documents
+  ext: '.mp3' | '.aac' | '.webm';
+  writer?: ChunkedFileWriter;
+}
+
 const AudioPlayer: React.FC = () => {
   const { theme } = useTheme();
+  const engine = getPlayerEngine();
+  const [settings] = useSettings();
+  const duty = useDutyRoster();
 
-  const audioRef = useRef<HTMLAudioElement>(null);
-  const mediaRecorderRef = useRef<MediaRecorder | null>(null);
-  const chunksRef = useRef<BlobPart[]>([]);
-  
+  const [ps, setPs] = useState<EngineState>(engine.getState());
   const [isOnline, setIsOnline] = useState(navigator.onLine);
-  const [status, setStatus] = useState<ConnectionStatus>(ConnectionStatus.DISCONNECTED);
   const [activeMode, setActiveMode] = useState<PlayerMode>('live');
-
+  const [queue, setQueue] = useState<QueueItem[]>([]);
   const [localRecordings, setLocalRecordings] = useState<FileInfo[]>([]);
-  const [remotePlaylist, setRemotePlaylist] = useState<DirectoryEntry[]>([]);
-  const [currentIndex, setCurrentIndex] = useState<number>(-1);
-  const [currentTrackUrl, setCurrentTrackUrl] = useState<string | null>(null);
-  const [currentTrackTitle, setCurrentTrackTitle] = useState<string>("");
+  const [loopMode, setLoopMode] = useState<RepeatMode>('off');
+  const [dragValue, setDragValue] = useState<number | null>(null);
+  const [liked, setLiked] = useState(false);
+  const [panel, setPanel] = useState<Panel>(null);
+  const [busy, setBusy] = useState<string | null>(null);
 
-  const [isPlaying, setIsPlaying] = useState(false);
-  const [isLoading, setIsLoading] = useState(false);
-  const [progress, setProgress] = useState(0); 
-  const [duration, setDuration] = useState(0);
-  const [loopMode, setLoopMode] = useState<LoopMode>('off');
-  const [isDragging, setIsDragging] = useState(false);
-  const [isLiked, setIsLiked] = useState(false);
-  
-  const [isRecording, setIsRecording] = useState(false); 
-  const [recordingDuration, setRecordingDuration] = useState(0);
-  
-  const [showSavePrompt, setShowSavePrompt] = useState(false);
-  const [pendingBlob, setPendingBlob] = useState<Blob | null>(null);
+  // Recording
+  const [recKind, setRecKind] = useState<null | 'audio' | 'status'>(null);
+  const [recSeconds, setRecSeconds] = useState(0);
+  const recRef = useRef<{ active?: ActiveRecording; capture?: AudioCapture; pending: PendingSave } | null>(null);
+  const [pendingSave, setPendingSave] = useState<PendingSave | null>(null);
   const [saveName, setSaveName] = useState('');
 
-  // --- Slideshow State ---
-  const [currentImageIndex, setCurrentImageIndex] = useState(0);
-  const [currentImage, setCurrentImage] = useState(localImages.length > 0 ? localImages[0] : FALLBACK_IMAGE);
-  const [fadeKey, setFadeKey] = useState(0);
-  
-  // Slideshow Control States
-  const [isSlideshowPaused, setIsSlideshowPaused] = useState(false);
-  const [slideshowFeedback, setSlideshowFeedback] = useState<'play' | 'pause' | null>(null);
-  const lastTapRef = useRef<number>(0);
-  const singleTapTimeoutRef = useRef<NodeJS.Timeout | null>(null);
-
-  const [showRecordingsList, setShowRecordingsList] = useState(false);
-  const [showExplorer, setShowExplorer] = useState(false);
-  const [showFavorites, setShowFavorites] = useState(false);
-  const [sleepTimer, setSleepTimer] = useState<number | null>(null);
-
-  // Video Status State
-  const [isVideoStatusRecording, setIsVideoStatusRecording] = useState(false);
-  const videoRecorderRef = useRef<MediaRecorder | null>(null);
-
-  // --- Swipe Refs ---
+  // Slideshow
+  const [imageIndex, setImageIndex] = useState(0);
+  const [slideshowPaused, setSlideshowPaused] = useState(false);
+  const lastTapRef = useRef(0);
+  const singleTapRef = useRef<number | undefined>();
   const touchStartX = useRef(0);
-  const minSwipeDistance = 50; 
-useEffect(() => {
-  loadLocalRecordings();
-  window.addEventListener('online', () => setIsOnline(true));
-  window.addEventListener('offline', () => setIsOnline(false));
-  
-  // Listen for Video Status Event (with mode from CustomEvent.detail)
-  const statusListener = (e: Event) => {
-    startVideoStatusRecording(e as CustomEvent<any>);
-  };
+  const currentImage = localImages.length ? localImages[imageIndex % localImages.length] : FALLBACK_IMAGE;
 
-  window.addEventListener('start-video-status', statusListener as EventListener);
+  const current = queue[ps.index] as QueueItem | undefined;
+  const title = activeMode === 'live' ? 'Sri Harmandir Sahib' : current?.title || 'Unknown Track';
+  const position = dragValue ?? ps.positionSec;
 
-  return () => {
-    window.removeEventListener('start-video-status', statusListener as EventListener);
-  };
-}, [currentImage, isPlaying, theme, isVideoStatusRecording]);
+  // ------------------------------------------------------------------
+  // Engine + lifecycle
+  // ------------------------------------------------------------------
 
-  useEffect(() => { checkIfLiked(); }, [currentTrackUrl, activeMode]);
+  useEffect(() => engine.subscribe(setPs), [engine]);
 
-  // --- Auto Slideshow ---
   useEffect(() => {
-      if (localImages.length <= 1 || isSlideshowPaused) return; 
+    loadLocalRecordings();
+    const on = () => setIsOnline(true);
+    const off = () => setIsOnline(false);
+    window.addEventListener('online', on);
+    window.addEventListener('offline', off);
+    migrateFavorites(findTrackUrlByTitle).then(syncCatalog);
+    const offTap = onDutyAlertTapped(() => playLive());
+    return () => { window.removeEventListener('online', on); window.removeEventListener('offline', off); offTap(); };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
-      const interval = setInterval(() => {
-          changeImage('next');
-      }, 10000); 
+  // Header "Status" button. Registered once; uses a ref so it always sees fresh state.
+  const statusHandlerRef = useRef<(mode: StatusMode) => void>(() => {});
+  useEffect(() => {
+    const h = (e: Event) => statusHandlerRef.current((e as CustomEvent).detail?.mode || 'cinematic');
+    window.addEventListener('start-video-status', h);
+    return () => window.removeEventListener('start-video-status', h);
+  }, []);
 
-      return () => clearInterval(interval);
-  }, [currentImageIndex, isSlideshowPaused]); 
+  // Header buttons open panels.
+  useEffect(() => {
+    const open = (e: Event) => setPanel((e as CustomEvent<Panel>).detail);
+    window.addEventListener('open-panel', open);
+    return () => window.removeEventListener('open-panel', open);
+  }, []);
 
-  // --- Image Change Logic ---
-  const changeImage = (direction: 'next' | 'prev') => {
-      if (localImages.length === 0) return;
-      let newIndex = currentImageIndex;
-      if (direction === 'next') {
-          newIndex = (currentImageIndex + 1) % localImages.length;
-      } else {
-          newIndex = (currentImageIndex - 1 + localImages.length) % localImages.length;
-      }
-      setCurrentImageIndex(newIndex);
-      setCurrentImage(localImages[newIndex]);
-      setFadeKey(prev => prev + 1);
-  };
+  // Duty alerts follow the roster and the alert settings.
+  useEffect(() => { rescheduleDutyAlerts(duty.roster); },
+    [duty.roster, settings.dutyAlerts, settings.followedRagis.join('|'), settings.alertMinutesBefore]);
 
-  // --- Swipe Handlers ---
-  const handleTouchStart = (e: React.TouchEvent) => {
-      touchStartX.current = e.targetTouches[0].clientX;
-  };
+  // Show the ragi on duty in the notification / lock screen / car display.
+  const ragiLine = duty.current ? `${duty.current.ragi} · ${duty.current.slot.label}` : 'Amritsar, Punjab';
+  useEffect(() => {
+    if (activeMode === 'live' && ps.index >= 0) engine.updateMetadata('Live Kirtan · Sri Harmandir Sahib', ragiLine).catch(() => {});
+    if ('mediaSession' in navigator && activeMode === 'live') {
+      navigator.mediaSession.metadata = new MediaMetadata({ title: 'Live Kirtan · Sri Harmandir Sahib', artist: ragiLine });
+    }
+  }, [ragiLine, activeMode, ps.index >= 0]);
 
-  const handleTouchEnd = (e: React.TouchEvent) => {
-      if (!touchStartX.current) return;
-      const touchEndX = e.changedTouches[0].clientX;
-      const distance = touchStartX.current - touchEndX;
-      if (distance > minSwipeDistance) changeImage('next');
-      else if (distance < -minSwipeDistance) changeImage('prev');
-      touchStartX.current = 0;
-  };
+  // Switch live bitrate when quality / low-data settings change.
+  const liveUrlRef = useRef<string | null>(null);
+  useEffect(() => {
+    syncCatalog();
+    if (activeMode !== 'live' || !liveUrlRef.current) return;
+    if (resolveLiveStream().url !== liveUrlRef.current && ps.playWhenReady) playLive();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [settings.streamQuality, settings.lowDataMode]);
 
-  // --- Tap Handler ---
-  const handleImageTap = (e: React.MouseEvent) => {
-      const now = Date.now();
-      const DOUBLE_TAP_DELAY = 300;
-      if (now - lastTapRef.current < DOUBLE_TAP_DELAY) {
-          if (singleTapTimeoutRef.current) clearTimeout(singleTapTimeoutRef.current);
-          const newPausedState = !isSlideshowPaused;
-          setIsSlideshowPaused(newPausedState);
-          setSlideshowFeedback(newPausedState ? 'pause' : 'play');
-          setTimeout(() => setSlideshowFeedback(null), 800); 
-      } else {
-          singleTapTimeoutRef.current = setTimeout(() => {
-              changeImage('next');
-          }, DOUBLE_TAP_DELAY);
-      }
-      lastTapRef.current = now;
-  };
+  useEffect(() => { engine.setRepeatMode(loopMode); }, [loopMode]);
+
+  useEffect(() => {
+    const id = favoriteId();
+    setLiked(!!id && isFavorite(id));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [activeMode, current?.id]);
+
+  // Slideshow (paused in low-data mode)
+  useEffect(() => {
+    if (localImages.length <= 1 || slideshowPaused || settings.lowDataMode) return;
+    const t = window.setInterval(() => setImageIndex((i) => (i + 1) % localImages.length), 10000);
+    return () => clearInterval(t);
+  }, [slideshowPaused, settings.lowDataMode]);
+
+  // Recording timer
+  useEffect(() => {
+    if (!recKind) return;
+    const start = Date.now();
+    const t = window.setInterval(() => setRecSeconds(Math.floor((Date.now() - start) / 1000)), 500);
+    return () => clearInterval(t);
+  }, [recKind]);
 
   const loadLocalRecordings = async () => {
     try {
       const result = await Filesystem.readdir({ path: '', directory: Directory.Documents });
-      setLocalRecordings(result.files.filter(f => f.name.endsWith('.webm') || f.name.endsWith('.mp3')).sort((a,b) => (b.mtime||0)-(a.mtime||0)));
-    } catch (e) { console.error(e); }
+      setLocalRecordings(result.files.filter(isUserFile).sort((a, b) => (b.mtime || 0) - (a.mtime || 0)));
+    } catch (e) { console.warn(e); }
   };
 
-  // --- Favorites Logic ---
-  const getFavoriteId = () => activeMode === 'live' ? 'live_stream' : (activeMode === 'local' ? currentTrackTitle : currentTrackUrl || '');
-  const checkIfLiked = () => {
-      const id = getFavoriteId();
-      if(!id) { setIsLiked(false); return; }
-      try {
-          const stored = localStorage.getItem('darbar_favorites');
-          if(stored) {
-              const favs = JSON.parse(stored) as FavoriteItem[];
-              setIsLiked(favs.some(f => f.id === id));
-          } else setIsLiked(false);
-      } catch(e) { setIsLiked(false); }
+  // ------------------------------------------------------------------
+  // Android Auto catalog
+  // ------------------------------------------------------------------
+
+  const syncCatalog = useCallback(() => {
+    const live = resolveLiveStream();
+    const favs = loadFavorites();
+    engine.setCatalog({
+      liveUrl: live.url,
+      liveArtist: 'Sri Harmandir Sahib, Amritsar',
+      live: Object.entries(LIVE_STREAMS).map(([k, s]) => ({ id: `live:${k}`, url: s.url, title: `Live Kirtan · ${s.label}` })),
+      liked: favs.filter((f) => f.type === 'remote' && isRemoteHttpUrl(f.url)).map((f) => ({ id: f.url, url: f.url, title: f.title, artist: 'SGPC Archive' })),
+      daily: [
+        { id: 'daily:hukamnama', url: HUKAMNAMA_AUDIO_URL, title: "Today's Hukamnama", artist: 'Sri Harmandir Sahib' },
+        { id: 'daily:katha', url: KATHA_AUDIO_URL, title: "Today's Hukamnama Katha", artist: 'Sri Harmandir Sahib' },
+      ],
+    }).catch(() => {});
+  }, [engine]);
+
+  useEffect(() => {
+    window.addEventListener('favorites-changed', syncCatalog);
+    return () => window.removeEventListener('favorites-changed', syncCatalog);
+  }, [syncCatalog]);
+
+  // ------------------------------------------------------------------
+  // Playback
+  // ------------------------------------------------------------------
+
+  const stopRecordingIfAny = async () => { if (recRef.current) await stopRecording(); };
+
+  const playLive = async () => {
+    await stopRecordingIfAny();
+    const live = resolveLiveStream();
+    liveUrlRef.current = live.url;
+    const item: QueueItem = { id: `live:${live.url}`, url: live.url, title: 'Live Kirtan · Sri Harmandir Sahib', artist: ragiLine, isLive: true };
+    setActiveMode('live');
+    setQueue([item]);
+    await engine.setQueue([item], 0, 0);
+  };
+
+  const localUrl = async (name: string) => {
+    const { uri } = await Filesystem.getUri({ path: name, directory: Directory.Documents });
+    // Native player needs a real file:// URI; the browser needs a WebView-served URL.
+    return isNative ? uri : Capacitor.convertFileSrc(uri);
+  };
+
+  const playLocalFile = async (index: number, files = localRecordings) => {
+    if (index < 0 || index >= files.length) return;
+    await stopRecordingIfAny();
+    const items: QueueItem[] = await Promise.all(files.map(async (f) => { const url = await localUrl(f.name); return { id: url, url, title: f.name, artist: 'Saved recording' }; }));
+    setActiveMode('local');
+    setQueue(items);
+    await engine.setQueue(items, index, 0);
+  };
+
+  /** Archive tracks now stream directly (no full download first), so they start quickly. */
+  const playRemoteTrack = async (url: string, name: string, playlist: DirectoryEntry[]) => {
+    await stopRecordingIfAny();
+    const list = playlist.length ? playlist : [{ name, url, is_file: true, is_mp3: true }];
+    const items: QueueItem[] = list.map((p) => ({ id: p.url, url: p.url, title: decodeURIComponent(p.name).replace(/\.mp3$/i, ''), artist: 'SGPC Archive' }));
+    const idx = Math.max(0, items.findIndex((i) => i.url === url));
+    setActiveMode('remote');
+    setQueue(items);
+    setPanel(null);
+    await engine.setQueue(items, idx, 0);
+  };
+
+  const togglePlay = () => {
+    if (ps.index < 0) return playLive();
+    if (ps.error && !ps.reconnecting) return engine.retry();
+    return ps.playWhenReady ? engine.pause() : engine.play();
+  };
+
+  // ------------------------------------------------------------------
+  // Favorites
+  // ------------------------------------------------------------------
+
+  const favoriteId = () => {
+    if (activeMode === 'live') return 'live_stream';
+    if (!current) return '';
+    return activeMode === 'local' ? current.title : current.url; // remote: the real SGPC URL
   };
 
   const toggleLike = () => {
-      const id = getFavoriteId();
-      if(!id) return;
-      try {
-          const stored = localStorage.getItem('darbar_favorites');
-          let favs: FavoriteItem[] = stored ? JSON.parse(stored) : [];
-          if (isLiked) {
-              favs = favs.filter(f => f.id !== id);
-              setIsLiked(false);
-              Toast.show({ text: 'Removed from Liked', duration: 'short' });
-          } else {
-              favs.push({
-                  id: id,
-                  title: activeMode === 'live' ? 'Sri Harmandir Sahib Live' : currentTrackTitle,
-                  type: activeMode,
-                  url: activeMode === 'live' ? STREAM_URL : (currentTrackUrl || ''),
-                  date: Date.now()
-              });
-              setIsLiked(true);
-              Toast.show({ text: 'Added to Liked', duration: 'short' });
-          }
-          localStorage.setItem('darbar_favorites', JSON.stringify(favs));
-      } catch(e) { console.error(e); }
-  };
-
-  const playFavorite = (item: FavoriteItem) => {
-      setShowFavorites(false);
-      if (item.type === 'live') playLive();
-      else if (item.type === 'local') {
-          const idx = localRecordings.findIndex(f => f.name === item.id);
-          if (idx !== -1) playLocalFile(idx);
-          else alert("File not found locally.");
-      } else if (item.type === 'remote') {
-          const entry: DirectoryEntry = { name: item.title + '.mp3', url: item.url, is_file: true, is_mp3: true };
-          playRemoteTrack(item.url, item.title, [entry]);
-      }
-  };
-
-  // --- Player Logic ---
-  const playLive = async () => {
-    if(isRecording) toggleRecording(); 
-    setActiveMode('live');
-    setCurrentTrackUrl(null); 
-    setCurrentTrackTitle("Sri Harmandir Sahib");
-    if(audioRef.current) {
-        audioRef.current.crossOrigin = "anonymous"; 
-        audioRef.current.src = STREAM_URL;
-        audioRef.current.load();
-        try { await audioRef.current.play(); } catch(e) { setStatus(ConnectionStatus.ERROR); }
-    }
-  };
-
-  const playLocalFile = async (index: number) => {
-    if (index < 0 || index >= localRecordings.length) return;
-    if(isRecording) toggleRecording();
-    const file = localRecordings[index];
-    const uri = await Filesystem.getUri({ path: file.name, directory: Directory.Documents });
-    const src = Capacitor.convertFileSrc(uri.uri);
-    setActiveMode('local');
-    setCurrentIndex(index);
-    setCurrentTrackTitle(file.name);
-    if(audioRef.current) { audioRef.current.crossOrigin = null; setCurrentTrackUrl(src); }
-  };
-
-  const playRemoteTrack = async (url: string, name: string, playlist: DirectoryEntry[]) => {
-      if(isRecording) toggleRecording();
-      const idx = playlist.findIndex(p => p.url === url);
-      setActiveMode('remote');
-      setRemotePlaylist(playlist);
-      setCurrentIndex(idx);
-      setCurrentTrackTitle(decodeURIComponent(name).replace('.mp3', ''));
-      setShowExplorer(false);
-      setIsLoading(true); 
-      try {
-          const filename = `cache_${name.replace(/[^a-z0-9]/gi, '_')}`;
-          await Filesystem.downloadFile({ path: filename, directory: Directory.Cache, url: url });
-          const uri = await Filesystem.getUri({ path: filename, directory: Directory.Cache });
-          const localUrl = Capacitor.convertFileSrc(uri.uri);
-          if(audioRef.current) { audioRef.current.crossOrigin = null; setCurrentTrackUrl(localUrl); }
-      } catch (err) {
-          console.error("Cache failed", err);
-          if(audioRef.current) { audioRef.current.crossOrigin = "anonymous"; setCurrentTrackUrl(url); }
-          Toast.show({ text: 'Buffering failed. Recording disabled.', duration: 'long' });
-      } finally { setIsLoading(false); }
-      };
-      
-      // --- Video Status Recording Logic (Multi-Mode) ---
-const startVideoStatusRecording = async (event?: CustomEvent<any>) => {
-  // Which visual mode did user choose from Header?
-  const mode: 'cinematic' | 'reactive' | 'minimal' | 'ultra' =
-    event?.detail?.mode || 'cinematic';
-
-  console.log('Status Recording Mode:', mode);
-
-  // Toggle: if already recording, stop it
-  if (isVideoStatusRecording) {
-    if (videoRecorderRef.current && videoRecorderRef.current.state !== 'inactive') {
-      videoRecorderRef.current.stop();
-    }
-    return;
-  }
-
-  if (!audioRef.current || !isPlaying) {
-    Toast.show({ text: 'Please play audio first!', duration: 'short' });
-    return;
-  }
-  if (isRecording) {
-    // Don’t allow status + audio-only recording simultaneously
-    return;
-  }
-
-  try {
-    setIsVideoStatusRecording(true);
-    Toast.show({ text: 'Recording Started (Tap Status to Stop)', duration: 'short' });
-
-    // 1) Canvas setup (Full HD vertical)
-    const canvas = document.createElement('canvas');
-    canvas.width = 1080;
-    canvas.height = 1920;
-    const ctx = canvas.getContext('2d');
-    if (!ctx) throw new Error('No Canvas');
-
-    // 2) Theme-based accent color
-    const getThemeColor = () => {
-      switch (theme.id) {
-        case 'royal':
-          return '#fbbf24'; // amber
-        case 'bliss':
-          return '#f97316'; // orange
-        case 'harmandir':
-          return '#eab308'; // yellow
-        case 'midnight':
-          return '#818cf8'; // indigo
-        default:
-          return '#fbbf24';
-      }
-    };
-    const themeColor = getThemeColor();
-
-    // 3) Load current slideshow image
-    const img = new Image();
-    img.crossOrigin = 'anonymous';
-    img.src = currentImage;
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = reject;
+    const id = favoriteId();
+    if (!id) return;
+    const nowLiked = toggleFavorite({
+      id,
+      title: activeMode === 'live' ? 'Sri Harmandir Sahib Live' : current?.title || '',
+      type: activeMode,
+      url: activeMode === 'live' ? 'live' : activeMode === 'remote' ? current!.url : current!.title,
     });
+    setLiked(nowLiked);
+    toast(nowLiked ? 'Added to Liked' : 'Removed from Liked');
+  };
 
-    // 4) Capture canvas stream + audio
-    const streamTarget = canvas.captureStream(30);
-    // @ts-ignore
-    const audio = audioRef.current;
-    // @ts-ignore
-    const audioStream =
-      audio.captureStream?.() || audio.mozCaptureStream?.() || null;
+  const playFavorite = async (item: FavoriteItem) => {
+    setPanel(null);
+    if (item.type === 'live') return playLive();
+    if (item.type === 'local') {
+      const idx = localRecordings.findIndex((f) => f.name === item.id);
+      if (idx !== -1) return playLocalFile(idx);
+      return toast('This recording was deleted from the phone.', 'long');
+    }
+    if (item.broken || !isRemoteHttpUrl(item.url)) {
+      return toast('This old like could not be restored. Please find it in the archive and like it again.', 'long');
+    }
+    return playRemoteTrack(item.url, item.title, []);
+  };
 
-    if (audioStream && audioStream.getAudioTracks().length > 0) {
-      streamTarget.addTrack(audioStream.getAudioTracks()[0]);
+  // ------------------------------------------------------------------
+  // Recording
+  // ------------------------------------------------------------------
+
+  /** Audio source for the hidden capture element. */
+  const captureSource = async (): Promise<{ src: string; cors: boolean; startAt: number } | null> => {
+    if (!current) return null;
+    if (activeMode === 'live') return { src: current.url, cors: true, startAt: 0 };
+    if (activeMode === 'local') return { src: await webUrlFor(current.title, Directory.Documents), cors: false, startAt: ps.positionSec };
+    // Archive: sgpc.net does not allow cross-origin audio capture, so fetch a local copy.
+    // On Android only the next ~70 s are fetched (about 1 MB) instead of the whole file.
+    setBusy('Preparing audio…');
+    try {
+      const path = `status_src_${Date.now()}.mp3`;
+      if (engine.native && engine.downloadSegment && ps.durationSec > 0) {
+        const { uri } = await Filesystem.getUri({ path, directory: Directory.Cache });
+        await engine.downloadSegment(current.url, uri, ps.positionSec, ps.durationSec, STATUS_MAX_SECONDS + 10);
+        return { src: await webUrlFor(path, Directory.Cache), cors: false, startAt: 0 };
+      }
+      await Filesystem.downloadFile({ url: current.url, path, directory: Directory.Cache });
+      return { src: await webUrlFor(path, Directory.Cache), cors: false, startAt: ps.positionSec };
+    } finally {
+      setBusy(null);
+    }
+  };
+
+  const tmpName = (ext: string) => `.rec_tmp_${Date.now()}${ext}`;
+
+  const startAudioRecording = async () => {
+    if (!ps.isPlaying) return toast('Play audio first');
+    if (activeMode === 'local') return toast('This is already a saved recording');
+    try {
+      if (engine.native && engine.startStreamRecording && current) {
+        // Android: save the MP3 bytes directly (live stream, or archive file from the
+        // current position at real-time speed). Constant memory, works with screen off.
+        const pending: PendingSave = { tmpPath: tmpName('.mp3'), ext: '.mp3' };
+        const { uri } = await Filesystem.getUri({ path: pending.tmpPath, directory: Directory.Documents });
+        await engine.startStreamRecording(current.url, uri, activeMode === 'remote' ? { positionSec: ps.positionSec, durationSec: ps.durationSec } : undefined);
+        recRef.current = { pending };
+      } else {
+        const src = await captureSource();
+        if (!src) return;
+        const writer = await ChunkedFileWriter.create(tmpName('.webm'));
+        const capture = await startAudioCapture(src.src, src.startAt, src.cors);
+        const active = startAudioClipRecording(capture.stream, writer);
+        recRef.current = { active, capture, pending: { tmpPath: writer.path, ext: '.webm', writer } };
+      }
+      setRecSeconds(0);
+      setRecKind('audio');
+    } catch (e) {
+      console.error(e);
+      toast('Could not start recording', 'long');
+      recRef.current = null;
+    }
+  };
+
+  const startStatus = async (mode: StatusMode) => {
+    if (recRef.current) return stopRecording();
+    if (!ps.isPlaying) return toast('Please play audio first!');
+    try {
+      const src = await captureSource();
+      const writer = await ChunkedFileWriter.create(tmpName('.webm'));
+      const capture = src ? await startAudioCapture(src.src, src.startAt, src.cors) : undefined;
+      const active = await startStatusRecording({
+        mode,
+        imageUrl: currentImage,
+        title: activeMode === 'live' ? 'Sri Harmandir Sahib • Live Kirtan' : title,
+        accent: ({ royal: '#fbbf24', bliss: '#f97316', harmandir: '#eab308', midnight: '#818cf8' } as Record<string, string>)[theme.id] || '#fbbf24',
+        audioStream: capture?.stream || null,
+        getProgress: () => (activeMode === 'live' ? { current: 0, total: 0 } : { current: engine.getState().positionSec, total: engine.getState().durationSec }),
+        writer,
+        onAutoStop: () => { toast(`Status reached ${STATUS_MAX_SECONDS} seconds and was stopped`); stopRef.current(); },
+      });
+      recRef.current = { active, capture, pending: { tmpPath: writer.path, ext: '.webm', writer } };
+      setRecSeconds(0);
+      setRecKind('status');
+      toast(`Recording Status (max ${STATUS_MAX_SECONDS}s). Tap the red badge to stop.`);
+    } catch (e) {
+      console.error('Status error', e);
+      toast('Failed to start Status recording', 'long');
+      recRef.current = null;
+    }
+  };
+  statusHandlerRef.current = startStatus;
+
+  const stopRecording = async () => {
+    const rec = recRef.current;
+    if (!rec) return;
+    recRef.current = null;
+    const kind = recKind;
+    setRecKind(null);
+    try {
+      if (rec.active) await rec.active.stop();
+      else if (engine.stopStreamRecording) {
+        const res = await engine.stopStreamRecording();
+        // SGPC live streams are AAC even though they are served as audio/mpeg.
+        if (res.format === 'aac') rec.pending.ext = '.aac';
+      }
+      rec.capture?.stop();
+      await rec.pending.writer?.flush();
+    } catch (e) {
+      console.error(e);
+    }
+    const d = new Date();
+    const p2 = (n: number) => String(n).padStart(2, '0');
+    const stamp = `${d.getFullYear()}-${p2(d.getMonth() + 1)}-${p2(d.getDate())}_${p2(d.getHours())}-${p2(d.getMinutes())}`;
+    setSaveName(kind === 'status' ? `Darbar_Status_${stamp}` : `Darbar_${activeMode === 'live' ? 'Live' : 'Clip'}_${stamp}`);
+    setPendingSave(rec.pending);
+  };
+
+  const stopRef = useRef(stopRecording);
+  stopRef.current = stopRecording;
+
+  const confirmSave = async () => {
+    if (!pendingSave || !saveName.trim()) return;
+    const clean = saveName.trim().replace(/[\\/:*?"<>|]/g, '_');
+    const finalName = clean.toLowerCase().endsWith(pendingSave.ext) ? clean : `${clean}${pendingSave.ext}`;
+    try {
+      if (pendingSave.writer) await pendingSave.writer.renameTo(finalName);
+      else await Filesystem.rename({ from: pendingSave.tmpPath, to: finalName, directory: Directory.Documents });
+      toast('Saved to Documents');
+      setPendingSave(null);
+      loadLocalRecordings();
+    } catch (e) {
+      console.error(e);
+      toast('Could not save the file', 'long');
+    }
+  };
+
+  const discardSave = async () => {
+    if (!pendingSave) return;
+    if (pendingSave.writer) await pendingSave.writer.discard();
+    else await Filesystem.deleteFile({ path: pendingSave.tmpPath, directory: Directory.Documents }).catch(() => {});
+    setPendingSave(null);
+    toast('Recording discarded');
+  };
+
+  // ------------------------------------------------------------------
+  // Slideshow gestures
+  // ------------------------------------------------------------------
+
+  const step = (d: number) => localImages.length && setImageIndex((i) => (i + d + localImages.length) % localImages.length);
+  const onImageTap = () => {
+    const now = Date.now();
+    if (now - lastTapRef.current < 300) {
+      clearTimeout(singleTapRef.current);
+      setSlideshowPaused((p) => !p);
     } else {
-      console.warn('Audio capture not supported.');
+      singleTapRef.current = window.setTimeout(() => step(1), 300);
     }
-
-    const recorder = new MediaRecorder(streamTarget, {
-      mimeType: 'video/webm; codecs=vp9',
-      videoBitsPerSecond: 8_000_000,
-    });
-    videoRecorderRef.current = recorder;
-
-    const chunks: BlobPart[] = [];
-    recorder.ondataavailable = (e) => {
-      if (e.data.size > 0) chunks.push(e.data);
-    };
-
-    recorder.onstop = () => {
-      setIsVideoStatusRecording(false);
-      videoRecorderRef.current = null;
-
-      if (chunks.length === 0) return;
-      const blob = new Blob(chunks, { type: 'video/webm' });
-      setPendingBlob(blob);
-
-      const timestamp = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-');
-      setSaveName(`Darbar_Status_${timestamp}`);
-      setShowSavePrompt(true);
-    };
-
-    recorder.start();
-
-    // 5) Animation engine
-    const startTime = Date.now();
-    let parallaxOffset = 0;
-    const bars = 64; // for reactive mode
-
-    const drawFrame = () => {
-      if (videoRecorderRef.current?.state === 'inactive') return;
-
-      const now = Date.now();
-      const t = (now - startTime) / 1000;
-
-      ctx.clearRect(0, 0, canvas.width, canvas.height);
-
-      // ---------- MODE A: CINEMATIC SACRED FILM ----------
-      if (mode === 'cinematic') {
-        // Background gradient
-        const grd = ctx.createLinearGradient(0, 0, 0, canvas.height);
-        grd.addColorStop(0, 'rgba(255, 230, 150, 0.18)');
-        grd.addColorStop(1, 'rgba(0, 0, 0, 0.9)');
-        ctx.fillStyle = grd;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Ken Burns zoom + pan
-        const zoom = 1.08 + Math.sin(t * 0.15) * 0.03;
-        const panX = Math.sin(t * 0.12) * 35;
-        const panY = Math.cos(t * 0.10) * 45;
-
-        const scaledW = img.width * zoom;
-        const scaledH = img.height * zoom;
-        const x = canvas.width / 2 - scaledW / 2 + panX;
-        const y = canvas.height / 2 - scaledH / 2 - 140 + panY;
-
-        // Glow backdrop
-        ctx.globalAlpha = 0.25;
-        ctx.filter = 'blur(40px)';
-        ctx.drawImage(img, x, y, scaledW, scaledH);
-        ctx.filter = 'none';
-        ctx.globalAlpha = 1;
-
-        // Main sharp image
-        ctx.drawImage(img, x, y, scaledW, scaledH);
-
-        // Floating golden bokeh
-        for (let i = 0; i < 30; i++) {
-          const px = (i * 200 + t * 40) % (canvas.width + 200) - 100;
-          const py = (i * 120 + t * 25) % (canvas.height + 200) - 100;
-          const radius = 16 + Math.sin(t * 0.4 + i) * 6;
-          ctx.fillStyle = `rgba(255, 215, 120, ${0.05 + Math.sin(t + i) * 0.04})`;
-          ctx.beginPath();
-          ctx.arc(px, py, radius, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // ---------- MODE B: AUDIO REACTIVE VISUALIZER ----------
-      else if (mode === 'reactive') {
-        // Dark background
-        ctx.fillStyle = '#020617';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Subtle image background
-        const zoom = 1.05;
-        const scaledW = img.width * zoom;
-        const scaledH = img.height * zoom;
-        const x = canvas.width / 2 - scaledW / 2;
-        const y = 260;
-
-        ctx.globalAlpha = 0.35;
-        ctx.filter = 'blur(30px)';
-        ctx.drawImage(img, x, y, scaledW, scaledH);
-        ctx.filter = 'none';
-        ctx.globalAlpha = 1;
-
-        ctx.drawImage(img, x, y, scaledW, scaledH);
-
-        // Fake audio bars (sin-based animation)
-        const barWidth = canvas.width / bars;
-        for (let i = 0; i < bars; i++) {
-          const phase = t * 3 + i * 0.4;
-          const h = 40 + (Math.sin(phase) + 1) * 55; // 40–150px
-          const bx = i * barWidth;
-          const by = canvas.height - h - 140;
-
-          const alpha = 0.4 + 0.4 * Math.sin(phase + 1);
-          ctx.fillStyle = `rgba(56, 189, 248, ${alpha})`; // cyan-ish
-          ctx.fillRect(bx + 2, by, barWidth - 4, h);
-
-          // Gradient glow on top
-          const grad = ctx.createLinearGradient(0, by, 0, by + h);
-          grad.addColorStop(0, 'rgba(248, 250, 252, 0.9)');
-          grad.addColorStop(1, 'rgba(56, 189, 248, 0)');
-          ctx.fillStyle = grad;
-          ctx.fillRect(bx + 2, by, barWidth - 4, h);
-        }
-      }
-
-      // ---------- MODE C: MINIMALIST CLASSIC ----------
-      else if (mode === 'minimal') {
-        ctx.fillStyle = '#000000';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Center image, no crazy zoom
-        const scale = Math.min(
-          (canvas.width * 0.8) / img.width,
-          (canvas.height * 0.7) / img.height
-        );
-        const w = img.width * scale;
-        const h = img.height * scale;
-        const x = canvas.width / 2 - w / 2;
-        const y = canvas.height / 2 - h / 2 - 80;
-
-        ctx.drawImage(img, x, y, w, h);
-
-        // Very soft glow
-        ctx.globalAlpha = 0.2;
-        ctx.filter = 'blur(60px)';
-        ctx.drawImage(img, x, y, w, h);
-        ctx.filter = 'none';
-        ctx.globalAlpha = 1;
-
-        // Simple halo
-        const radial = ctx.createRadialGradient(
-          canvas.width / 2,
-          canvas.height / 2 - 80,
-          0,
-          canvas.width / 2,
-          canvas.height / 2 - 80,
-          canvas.width / 2
-        );
-        radial.addColorStop(0, 'rgba(250, 250, 250, 0.08)');
-        radial.addColorStop(1, 'rgba(0, 0, 0, 0.95)');
-        ctx.fillStyle = radial;
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-      }
-
-      // ---------- MODE D: ULTRA CINEMATIC 3D ----------
-      else if (mode === 'ultra') {
-        ctx.fillStyle = '#020617';
-        ctx.fillRect(0, 0, canvas.width, canvas.height);
-
-        // Parallax offset
-        parallaxOffset = Math.sin(t * 0.3) * 30;
-
-        // Radiating light rays
-        ctx.save();
-        ctx.translate(canvas.width / 2, canvas.height / 2 - 120);
-        ctx.globalAlpha = 0.18;
-        ctx.fillStyle = themeColor;
-
-        for (let i = 0; i < 14; i++) {
-          const angle = (Math.PI * 2 * i) / 14 + t * 0.15;
-          const r = 1900;
-          ctx.beginPath();
-          ctx.moveTo(0, 0);
-          ctx.lineTo(Math.cos(angle) * r, Math.sin(angle) * r);
-          ctx.lineTo(Math.cos(angle + 0.08) * r, Math.sin(angle + 0.08) * r);
-          ctx.closePath();
-          ctx.fill();
-        }
-        ctx.restore();
-        ctx.globalAlpha = 1;
-
-        // Foreground image with small Z-movement
-        const zoom = 1.12 + Math.sin(t * 0.2) * 0.04;
-        const scaledW = img.width * zoom;
-        const scaledH = img.height * zoom;
-        const x = canvas.width / 2 - scaledW / 2 + parallaxOffset;
-        const y = canvas.height / 2 - scaledH / 2 - 120;
-
-        ctx.drawImage(img, x, y, scaledW, scaledH);
-
-        // Floating white/golden dust
-        for (let i = 0; i < 40; i++) {
-          const px = (i * 90 + t * 50) % canvas.width;
-          const py = (i * 120 + t * 35) % canvas.height;
-          const r = 6 + (Math.sin(t + i) + 1) * 3;
-          ctx.fillStyle = `rgba(255, 255, 255, ${0.1 + 0.1 * Math.sin(i + t)})`;
-          ctx.beginPath();
-          ctx.arc(px, py, r, 0, Math.PI * 2);
-          ctx.fill();
-        }
-      }
-
-      // ---------- COMMON: Title + Progress Bar ----------
-      ctx.textAlign = 'center';
-
-      // Track title
-      ctx.font = 'bold 46px system-ui, -apple-system, BlinkMacSystemFont, sans-serif';
-      ctx.fillStyle = 'rgba(255,255,255,0.95)';
-      const title =
-        activeMode === 'live'
-          ? 'Sri Harmandir Sahib • Live Kirtan'
-          : currentTrackTitle || 'Darbar Sahib Kirtan';
-      ctx.fillText(title, canvas.width / 2, canvas.height - 210);
-
-      // Time / progress
-      const current = audio.currentTime;
-      const total = audio.duration || 1;
-
-      ctx.lineWidth = 0;
-      const barX = 160;
-      const barY = canvas.height - 170;
-      const barW = canvas.width - 320;
-      const barH = 16;
-
-      // Track background
-      ctx.fillStyle = 'rgba(255,255,255,0.25)';
-      ctx.fillRect(barX, barY, barW, barH);
-
-      // Progress
-      ctx.fillStyle = themeColor;
-      ctx.fillRect(barX, barY, barW * (current / total), barH);
-
-      // Time text
-      const format = (s: number) => {
-        if (!Number.isFinite(s)) return '00:00';
-        const m = Math.floor(s / 60);
-        const sec = Math.floor(s % 60)
-          .toString()
-          .padStart(2, '0');
-        return `${m}:${sec}`;
-      };
-      ctx.font = '28px monospace';
-      ctx.fillStyle = 'rgba(255,255,255,0.8)';
-      ctx.fillText(`${format(current)} / ${format(total)}`, canvas.width / 2, canvas.height - 125);
-
-      requestAnimationFrame(drawFrame);
-    };
-
-    drawFrame();
-  } catch (e) {
-    console.error('Video Record Error:', e);
-    Toast.show({ text: 'Failed to start video recording', duration: 'long' });
-    setIsVideoStatusRecording(false);
-  }
-};
-
-      
-      // --- Recording Logic (Audio Only) ---
-  const toggleRecording = async () => {
-    if (isRecording) { if (mediaRecorderRef.current) mediaRecorderRef.current.stop(); } 
-    else {
-        if (!isPlaying) { alert("Play audio first"); return; }
-        if (activeMode === 'local') { alert("Cannot re-record a saved file."); return; }
-        const audio = audioRef.current;
-        // @ts-ignore
-        const stream = audio.captureStream ? audio.captureStream() : audio.mozCaptureStream ? audio.mozCaptureStream() : null;
-        if (!stream) { alert("Recording Error: Stream is protected."); return; }
-        const mediaRecorder = new MediaRecorder(stream, { mimeType: 'audio/webm' });
-        mediaRecorderRef.current = mediaRecorder;
-        chunksRef.current = [];
-        mediaRecorder.ondataavailable = (e) => { if(e.data.size>0) chunksRef.current.push(e.data); };
-        mediaRecorder.onstop = () => {
-            if(chunksRef.current.length === 0) { setIsRecording(false); return; }
-            const blob = new Blob(chunksRef.current, { type: 'audio/webm' });
-            const prefix = activeMode === 'live' ? 'Live' : 'Clip';
-            const timestamp = new Date().toISOString().slice(0,16).replace(/[:T]/g,'-');
-            setPendingBlob(blob);
-            setSaveName(`Darbar_${prefix}_${timestamp}`);
-            setShowSavePrompt(true);
-            setIsRecording(false);
-            setRecordingDuration(0);
-        };
-        mediaRecorder.start(1000);
-        setIsRecording(true);
-    }
+    lastTapRef.current = now;
   };
 
-  const handleConfirmSave = async () => {
-      if (!pendingBlob || !saveName.trim()) return;
-      let fileName = saveName.trim();
-      const isVideo = pendingBlob.type.includes('video');
-      const ext = isVideo ? '.webm' : '.webm'; 
-      if (!fileName.toLowerCase().endsWith(ext)) fileName += ext;
-      
-      try {
-          const reader = new FileReader();
-          reader.onloadend = async () => {
-              const base64 = (reader.result as string).split(',')[1];
-              await Filesystem.writeFile({ path: fileName, data: base64, directory: Directory.Documents });
-              Toast.show({ text: 'Saved Successfully!', duration: 'short' });
-              loadLocalRecordings();
-              setPendingBlob(null);
-              setShowSavePrompt(false);
-          };
-          reader.readAsDataURL(pendingBlob);
-      } catch (e) { console.error(e); alert("Failed to save file."); }
+  // ------------------------------------------------------------------
+  // Render
+  // ------------------------------------------------------------------
+
+  const iconBtn = `p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`;
+  const sleepLeft = ps.sleepAtMs ? Math.max(0, Math.ceil((ps.sleepAtMs - Date.now()) / 60000)) : 0;
+  const cycleSleep = () => {
+    const opts = [0, 15, 30, 60, 90];
+    const cur = opts.reduce((best, o) => (Math.abs(o - sleepLeft) < Math.abs(best - sleepLeft) ? o : best), 0);
+    const next = opts[(opts.indexOf(cur) + 1) % opts.length];
+    engine.setSleepTimer(next);
+    toast(next ? `Sleep timer: ${next} min` : 'Sleep timer off');
   };
 
-  const handleDiscardSave = () => { setPendingBlob(null); setShowSavePrompt(false); Toast.show({ text: 'Recording Discarded', duration: 'short' }); };
-  useEffect(() => { let interval: any; if(isRecording) interval = setInterval(() => setRecordingDuration(s => s+1), 1000); return () => clearInterval(interval); }, [isRecording]);
-
-  const formatTime = (s: number) => { if(!Number.isFinite(s)) return "00:00"; const m=Math.floor(s/60), sec=Math.floor(s%60); return `${m}:${sec.toString().padStart(2,'0')}`; };
-  const togglePlay = () => audioRef.current?.paused ? audioRef.current?.play() : audioRef.current?.pause();
-  const handleNext = () => { if (activeMode === 'live') return; let next = currentIndex + 1; if (activeMode === 'local' && next >= localRecordings.length) next = 0; else if (activeMode === 'remote' && next >= remotePlaylist.length) next = 0; activeMode === 'local' ? playLocalFile(next) : playRemoteTrack(remotePlaylist[next].url, remotePlaylist[next].name, remotePlaylist); };
-  const handlePrev = () => { if (activeMode === 'live') return; let prev = currentIndex - 1; if (activeMode === 'local' && prev < 0) prev = localRecordings.length - 1; else if (activeMode === 'remote' && prev < 0) prev = remotePlaylist.length - 1; activeMode === 'local' ? playLocalFile(prev) : playRemoteTrack(remotePlaylist[prev].url, remotePlaylist[prev].name, remotePlaylist); };
-
-  useEffect(() => {
-    const audio = audioRef.current; if(!audio) return;
-    const onTimeUpdate = () => { if(!isDragging) setProgress(audio.currentTime); if(Number.isFinite(audio.duration)) setDuration(audio.duration); };
-    const onEnded = () => { if (loopMode === 'one') { audio.currentTime = 0; audio.play(); } else if (loopMode === 'all') handleNext(); else setIsPlaying(false); };
-    const onPlay = () => setIsPlaying(true); const onPause = () => setIsPlaying(false);
-    audio.addEventListener('timeupdate', onTimeUpdate); audio.addEventListener('ended', onEnded); audio.addEventListener('play', onPlay); audio.addEventListener('pause', onPause);
-    return () => { audio.removeEventListener('timeupdate', onTimeUpdate); audio.removeEventListener('ended', onEnded); audio.removeEventListener('play', onPlay); audio.removeEventListener('pause', onPause); };
-  }, [activeMode, currentTrackUrl, loopMode, currentIndex]);
-
-  useEffect(() => {
-      if (activeMode === 'live' && audioRef.current && audioRef.current.src !== STREAM_URL) { 
-          audioRef.current.crossOrigin = "anonymous"; audioRef.current.src = STREAM_URL; audioRef.current.load(); 
-      } else if (activeMode !== 'live' && currentTrackUrl && audioRef.current && audioRef.current.src !== currentTrackUrl) {
-          audioRef.current.src = currentTrackUrl; audioRef.current.load(); audioRef.current.play().catch(console.error);
-      }
-  }, [activeMode, currentTrackUrl]);
+  const showRetry = !!ps.error && !ps.reconnecting && ps.index >= 0;
+  const loading = ps.buffering && ps.playWhenReady;
 
   return (
-    <div className={`w-full max-w-md mx-auto backdrop-blur-xl border rounded-3xl p-6 shadow-2xl relative overflow-hidden min-h-[500px] flex flex-col justify-between transition-colors duration-300 ${theme.colors.cardBg} ${theme.colors.cardBorder}`}>
-      
+    <div className={`w-full max-w-md mx-auto border rounded-3xl p-4 sm:p-6 shadow-2xl relative overflow-hidden flex flex-col transition-colors duration-300 ${theme.colors.cardBg} ${theme.colors.cardBorder}`}>
+
       {/* --- OVERLAYS --- */}
-      {showSavePrompt && (
-        <div className="absolute inset-0 z-[100] flex items-center justify-center bg-black/80 backdrop-blur-sm p-4 animate-in fade-in duration-200">
-            <div className={`border rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4 ${theme.colors.cardBg} ${theme.colors.cardBorder}`}>
-                <div className="flex justify-between items-center">
-                    <h3 className={`text-lg font-bold ${theme.colors.textMain}`}>Save Recording</h3>
-                    <button onClick={handleDiscardSave} className={`${theme.colors.textSub} hover:${theme.colors.textMain}`}><X className="w-5 h-5"/></button>
-                </div>
-                <div>
-                    <label className={`text-xs ml-1 uppercase font-bold tracking-wider ${theme.colors.textSub}`}>File Name</label>
-                    <input type="text" value={saveName} onChange={(e) => setSaveName(e.target.value)} className={`w-full border rounded-lg px-4 py-3 outline-none mt-1 bg-transparent ${theme.colors.textMain} ${theme.colors.cardBorder}`} autoFocus />
-                </div>
-                <div className="flex gap-3 pt-2">
-                    <button onClick={handleDiscardSave} className={`flex-1 py-3 rounded-xl font-medium transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}>Discard</button>
-                    <button onClick={handleConfirmSave} className={`flex-1 py-3 rounded-xl font-bold text-white transition-colors ${theme.colors.accentBg}`}>Save</button>
-                </div>
+      {pendingSave && (
+        <Overlay>
+          <div className="absolute inset-0 flex items-center justify-center bg-black/80 p-4 animate-in fade-in">
+            <div className={`border rounded-2xl p-6 w-full max-w-sm shadow-2xl space-y-4 ${theme.colors.appBg} ${theme.colors.cardBorder}`}>
+              <div className="flex justify-between items-center">
+                <h3 className={`text-lg font-bold ${theme.colors.textMain}`}>Save Recording</h3>
+                <button onClick={discardSave} className={theme.colors.textSub} aria-label="Discard"><X className="w-5 h-5" /></button>
+              </div>
+              <label className={`block text-xs ml-1 uppercase font-bold tracking-wider ${theme.colors.textSub}`}>
+                File Name
+                <input type="text" value={saveName} onChange={(e) => setSaveName(e.target.value)} className={`w-full border rounded-lg px-4 py-3 outline-none mt-1 bg-transparent normal-case font-normal text-base ${theme.colors.textMain} ${theme.colors.cardBorder}`} autoFocus />
+              </label>
+              <div className="flex gap-3 pt-2">
+                <button onClick={discardSave} className={`flex-1 py-3 rounded-xl font-medium ${theme.colors.iconBg} ${theme.colors.textSub}`}>Discard</button>
+                <button onClick={confirmSave} className={`flex-1 py-3 rounded-xl font-bold text-white ${theme.colors.accentBg}`}>Save</button>
+              </div>
             </div>
+          </div>
+        </Overlay>
+      )}
+
+      {recKind === 'status' && createPortal(
+        <button onClick={stopRecording}
+          style={{ bottom: "calc(var(--sab, 0px) + 1.5rem)" }} className="fixed left-1/2 -translate-x-1/2 z-40 bg-red-500 text-white px-4 py-2 rounded-full text-xs font-bold animate-pulse flex items-center gap-2 shadow-lg whitespace-nowrap">
+          <span className="w-2 h-2 bg-white rounded-full" />
+          Status {fmt(recSeconds)} / {fmt(STATUS_MAX_SECONDS)} · Tap to stop
+        </button>,
+        document.body,
+      )}
+
+      {busy && (
+        <div className="absolute top-3 left-1/2 -translate-x-1/2 z-40 bg-black/70 text-white px-4 py-1 rounded-full text-xs flex items-center gap-2">
+          <Loader2 className="w-3 h-3 animate-spin" /> {busy}
         </div>
       )}
 
-
-      {/* Video Status Recording Overlay */}
-      {isVideoStatusRecording && (
-          <div 
-            onClick={startVideoStatusRecording} // Allow tapping overlay to stop
-            className="absolute top-4 left-1/2 -translate-x-1/2 z-50 bg-red-500 text-white px-4 py-1 rounded-full text-xs font-bold animate-pulse flex items-center gap-2 shadow-lg cursor-pointer hover:scale-105 transition-transform"
-          >
-              <div className="w-2 h-2 bg-white rounded-full" />
-              Rec Status (Tap to Stop)
-          </div>
+      {panel === 'favorites' && <Overlay><FavoritesList onClose={() => setPanel(null)} onPlay={playFavorite} /></Overlay>}
+      {panel === 'recordings' && (
+        <Overlay>
+          <RecordingsList
+            onClose={() => setPanel(null)}
+            onPlayRecording={(name) => { const files = localRecordings; const idx = files.findIndex((f) => f.name === name); playLocalFile(idx >= 0 ? idx : 0, files); setPanel(null); }}
+            currentPlayingUrl={current?.url || null}
+            isPlayerPaused={!ps.isPlaying}
+            onFilesChanged={loadLocalRecordings}
+          />
+        </Overlay>
       )}
+      {panel === 'explorer' && <Overlay><KirtanExplorer onClose={() => setPanel(null)} onPlayTrack={playRemoteTrack} /></Overlay>}
+      {panel === 'duties' && (
+        <Overlay>
+          <DutySchedule roster={duty.roster} loading={duty.loading} onRefresh={() => duty.refresh(true)} onClose={() => setPanel(null)} onListenLive={() => { setPanel(null); playLive(); }} now={duty.now} />
+        </Overlay>
+      )}
+      {panel === 'settings' && <Overlay><SettingsPanel onClose={() => setPanel(null)} onCast={engine.showCastPicker ? () => engine.showCastPicker!().catch(() => toast('Cast is not available on this device', 'long')) : undefined} /></Overlay>}
 
-      {showFavorites && <FavoritesList onClose={() => setShowFavorites(false)} onPlay={playFavorite} />}
-      {showRecordingsList && <RecordingsList onClose={() => setShowRecordingsList(false)} onPlayRecording={(url) => { const idx = localRecordings.findIndex(f => url.includes(f.name)); playLocalFile(idx >= 0 ? idx : 0); setShowRecordingsList(false); }} currentPlayingUrl={currentTrackUrl} isPlayerPaused={!isPlaying} />}
-      {showExplorer && <KirtanExplorer onClose={() => setShowExplorer(false)} onPlayTrack={playRemoteTrack} />}
-
-      <div className={`absolute top-0 left-1/2 -translate-x-1/2 w-48 h-48 blur-[60px] rounded-full pointer-events-none transition-colors duration-500 
-        ${isRecording ? 'bg-red-500/20' : activeMode === 'live' ? 'bg-amber-500/10' : 'bg-blue-500/20'}`} 
-      />
+      {/* Soft glow: a radial gradient instead of a 60px CSS blur (much cheaper to draw). */}
+      <div className="absolute -top-16 left-1/2 -translate-x-1/2 w-72 h-72 rounded-full pointer-events-none"
+        style={{ background: `radial-gradient(circle, ${recKind ? 'rgba(239,68,68,0.22)' : activeMode === 'live' ? 'rgba(245,158,11,0.14)' : 'rgba(59,130,246,0.2)'} 0%, transparent 65%)` }} />
 
       <div className="relative z-10 flex flex-col items-center w-full">
-        
-        {/* --- HEADER --- */}
-        <div className="w-full flex justify-between items-center mb-6">
-            <div className={`inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-medium border
-                ${activeMode === 'live' ? 'bg-green-500/10 text-green-600 border-green-500/20' : 
-                  activeMode === 'local' ? 'bg-blue-500/10 text-blue-600 border-blue-500/20' : 
-                  'bg-purple-500/10 text-purple-600 border-purple-500/20'}`}>
-                {activeMode === 'live' ? <Radio className="w-3 h-3 animate-pulse" /> : 
-                 activeMode === 'local' ? <ListMusic className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
-                <span className="uppercase">{activeMode}</span>
-            </div>
 
-            <div className="flex gap-2">
-                {activeMode !== 'live' && <button onClick={playLive} className={`p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}><Globe className="w-5 h-5" /></button>}
-                <button onClick={() => setShowFavorites(true)} className={`p-2 rounded-full relative transition-colors ${theme.colors.iconBg} ${theme.colors.hover}`}>
-                    <Heart className={`w-5 h-5 ${theme.colors.textSub}`} />
-                </button>
-                <button onClick={() => setShowExplorer(true)} className={`p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}><Search className="w-5 h-5" /></button>
-                <button onClick={() => setShowRecordingsList(true)} className={`p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}><ListMusic className="w-5 h-5" /></button>
-            </div>
-        </div>
-
-        {/* --- ARTWORK & SLIDESHOW (Interactive) --- */}
-        <div className="w-full h-72 flex flex-col items-center justify-center mb-4 relative">
-             
-             <div 
-                className={`relative w-56 h-56 rounded-3xl overflow-hidden shadow-2xl transition-all duration-1000 
-                    ${isPlaying ? 'shadow-[0_0_40px_rgba(251,191,36,0.3)] scale-105' : 'shadow-none scale-100'}
-                `}
-                onTouchStart={handleTouchStart}
-                onTouchEnd={handleTouchEnd}
-                onClick={handleImageTap}
-             >
-                 <img 
-                    key={fadeKey}
-                    src={currentImage}
-                    alt="Darbar Sahib"
-                    className="w-full h-full object-cover animate-in fade-in duration-1000 transition-all"
-                 />
-                 
-                 {/* Dark Overlay */}
-                 <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none"></div>
-
-                 {/* FEEDBACK ANIMATION (Play/Pause Icon Ripple) */}
-                 {slideshowFeedback && (
-                     <div className="absolute inset-0 flex items-center justify-center z-20 pointer-events-none">
-                         <div className="bg-black/40 backdrop-blur-md p-4 rounded-full animate-ripple">
-                             {slideshowFeedback === 'pause' ? (
-                                 <Pause className="w-8 h-8 text-white fill-white" />
-                             ) : (
-                                 <Play className="w-8 h-8 text-white fill-white pl-1" />
-                             )}
-                         </div>
-                     </div>
-                 )}
-
-                 {/* Paused Indicator (Persistent Tiny Icon) */}
-                 {isSlideshowPaused && !slideshowFeedback && (
-                     <div className="absolute top-2 right-2 bg-black/40 p-1.5 rounded-full backdrop-blur-sm z-10">
-                         <Pause className="w-3 h-3 text-white/80" />
-                     </div>
-                 )}
-             </div>
-
-             <div className="absolute -bottom-4 w-full flex justify-center z-10">
-                 {isLoading && (
-                     <div className={`flex flex-col items-center gap-2 ${theme.colors.accent} bg-black/50 px-4 py-1 rounded-full backdrop-blur-md`}>
-                        <Loader2 className="w-4 h-4 animate-spin" />
-                        <span className="text-[10px] font-bold tracking-wider">LOADING...</span>
-                     </div>
-                 )}
-             </div>
-        </div>
-
-        {/* Track Title */}
-        <div className="w-full flex items-center gap-4 mb-6 px-4">
-            <div className="flex-1 min-w-0">
-                <ScrollingTitle 
-                    text={activeMode === 'live' ? "Sri Harmandir Sahib" : currentTrackTitle || "Unknown Track"} 
-                    className={`text-2xl font-serif font-medium tracking-wide ${theme.colors.textMain}`}
-                />
-                <p className={`text-center text-xs uppercase tracking-[0.2em] opacity-80 mt-1 ${theme.colors.textSub}`}>
-                    {activeMode === 'live' ? "Amritsar, Punjab" : activeMode === 'local' ? "Saved Recording" : "SGPC Archive"}
-                </p>
-            </div>
-            <button onClick={toggleLike} className={`p-2 rounded-full transition-colors ${theme.colors.hover}`}>
-                <Heart className={`w-6 h-6 ${isLiked ? 'fill-red-500 text-red-500' : theme.colors.textSub}`} />
-            </button>
-        </div>
-
-        {/* Progress Bar */}
-        <div className="w-full px-2 mb-6">
-            <div className={`flex justify-between text-[10px] font-medium mb-2 ${theme.colors.textSub}`}>
-                <span className={activeMode === 'live' ? 'text-red-500 font-bold animate-pulse' : ''}>{activeMode === 'live' ? 'LIVE' : formatTime(progress)}</span>
-                <span>{activeMode === 'live' ? 'BROADCAST' : formatTime(duration)}</span>
-            </div>
-            <div className="relative h-6 flex items-center">
-                <input 
-                    type="range" min="0" max={activeMode === 'live' ? 100 : (duration || 100)} 
-                    value={activeMode === 'live' ? 100 : progress}
-                    disabled={activeMode === 'live'}
-                    onChange={(e) => { const t = parseFloat(e.target.value); setProgress(t); if(audioRef.current) audioRef.current.currentTime = t; }}
-                    onMouseDown={() => setIsDragging(true)} onMouseUp={() => setIsDragging(false)}
-                    onTouchStart={() => setIsDragging(true)} onTouchEnd={() => setIsDragging(false)}
-                    className={`w-full h-1.5 rounded-full appearance-none ${activeMode === 'live' ? 'cursor-not-allowed [&::-webkit-slider-thumb]:hidden' : `cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:${theme.colors.accentBg}` } ${theme.colors.sliderTrack}`}
-                />
-                <div className={`absolute left-0 h-1.5 rounded-full pointer-events-none transition-all duration-500 ${activeMode === 'live' ? 'bg-red-500 w-full shadow-[0_0_10px_rgba(239,68,68,0.5)]' : `${theme.colors.accentBg} rounded-l-full`}`} style={{ width: activeMode === 'live' ? '100%' : `${(progress/duration)*100}%` }} />
-            </div>
-        </div>
-
-        {/* Controls */}
-        <div className="flex items-center justify-between w-full px-4">
-            {activeMode === 'live' ? (
-                 <button onClick={() => { const opts = [null,15,30,60]; setSleepTimer(opts[(opts.indexOf(sleepTimer)+1)%opts.length]); }} className={`flex flex-col items-center gap-1 ${sleepTimer ? theme.colors.accent : theme.colors.textSub}`}>
-                    <Moon className="w-5 h-5" /> <span className="text-[10px]">{sleepTimer?`${sleepTimer}m`:'Sleep'}</span>
-                 </button>
-            ) : (
-                 <button onClick={() => setLoopMode(l => l==='off'?'all':l==='all'?'one':'off')} className={loopMode!=='off' ? theme.colors.accent : theme.colors.textSub}>
-                    {loopMode==='one' ? <Repeat1 className="w-5 h-5"/> : <Repeat className="w-5 h-5"/>}
-                 </button>
+        {/* --- TOP ROW --- */}
+        <div className="w-full flex justify-between items-center gap-2 mb-4">
+          <div className={`inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium border shrink-0
+            ${activeMode === 'live' ? 'bg-green-500/10 text-green-600 border-green-500/20' : activeMode === 'local' ? 'bg-blue-500/10 text-blue-600 border-blue-500/20' : 'bg-purple-500/10 text-purple-600 border-purple-500/20'}`}>
+            {activeMode === 'live' ? <Radio className="w-3 h-3" /> : activeMode === 'local' ? <ListMusic className="w-3 h-3" /> : <Globe className="w-3 h-3" />}
+            <span className="uppercase">{ps.isCasting ? 'Casting' : activeMode}</span>
+          </div>
+          <div className="flex gap-1.5 flex-wrap justify-end">
+            {activeMode !== 'live' && <button onClick={playLive} className={iconBtn} aria-label="Back to live"><Radio className="w-5 h-5" /></button>}
+            <button onClick={() => setPanel('favorites')} className={iconBtn} aria-label="Liked"><Heart className="w-5 h-5" /></button>
+            <button onClick={() => setPanel('explorer')} className={iconBtn} aria-label="Search archive"><Search className="w-5 h-5" /></button>
+            <button onClick={() => setPanel('recordings')} className={iconBtn} aria-label="Saved recordings"><ListMusic className="w-5 h-5" /></button>
+            {engine.showCastPicker && (
+              <button onClick={() => engine.showCastPicker!().catch(() => toast('Cast is not available on this device', 'long'))} className={`${iconBtn} ${ps.isCasting ? theme.colors.accent : ''}`} aria-label="Cast to TV">
+                <Cast className="w-5 h-5" />
+              </button>
             )}
-
-            {activeMode !== 'live' && <button onClick={handlePrev} className={`p-2 ${theme.colors.textSub} ${theme.colors.hover} rounded-full`}><SkipBack className="w-8 h-8 fill-current" /></button>}
-
-            <button onClick={togglePlay} disabled={isLoading} className={`w-16 h-16 rounded-full flex items-center justify-center shadow-xl active:scale-95 transition-all ${isLoading ? 'opacity-50' : ''} ${theme.type === 'dark' ? 'bg-white text-black' : 'bg-black text-white'}`}>
-                {isPlaying ? <Pause className="w-8 h-8 fill-current" /> : <Play className="w-8 h-8 fill-current ml-1" />}
-            </button>
-
-            {activeMode !== 'live' && <button onClick={handleNext} className={`p-2 ${theme.colors.textSub} ${theme.colors.hover} rounded-full`}><SkipForward className="w-8 h-8 fill-current" /></button>}
-
-            <button 
-                onClick={toggleRecording} 
-                disabled={activeMode === 'local' || isLoading}
-                className={`flex flex-col items-center gap-1 ${activeMode === 'local' || isLoading ? 'opacity-30' : ''} ${isRecording?'text-red-500': theme.colors.textSub}`}
-            >
-                {isRecording ? <Square className="w-5 h-5 fill-current"/> : <Mic className="w-5 h-5"/>}
-                <span className="text-[10px]">{isRecording?'Stop':'Rec'}</span>
-            </button>
+          </div>
         </div>
 
+        {/* --- ARTWORK --- */}
+        <div className="w-full flex flex-col items-center justify-center mb-4 relative">
+          <div
+            className={`relative w-44 h-44 sm:w-56 sm:h-56 [@media(max-height:680px)]:w-36 [@media(max-height:680px)]:h-36 rounded-3xl overflow-hidden shadow-2xl transition-shadow duration-1000 ${ps.isPlaying ? 'shadow-[0_0_40px_rgba(251,191,36,0.3)]' : ''}`}
+            onTouchStart={(e) => { touchStartX.current = e.targetTouches[0].clientX; }}
+            onTouchEnd={(e) => { const d = touchStartX.current - e.changedTouches[0].clientX; if (Math.abs(d) > 50) step(d > 0 ? 1 : -1); touchStartX.current = 0; }}
+            onClick={onImageTap}
+          >
+            <img key={imageIndex} src={currentImage} alt="Darbar Sahib" className="w-full h-full object-cover animate-in fade-in" />
+            <div className="absolute inset-0 bg-gradient-to-t from-black/40 to-transparent pointer-events-none" />
+            {slideshowPaused && <div className="absolute top-2 right-2 bg-black/40 p-1.5 rounded-full"><Pause className="w-3 h-3 text-white/80" /></div>}
+          </div>
+          <div className="absolute -bottom-3 w-full flex justify-center z-10">
+            {ps.reconnecting ? (
+              <div className="flex items-center gap-2 bg-black/60 text-amber-300 px-3 py-1 rounded-full text-[10px] font-bold tracking-wider"><Loader2 className="w-3 h-3 animate-spin" /> RECONNECTING…</div>
+            ) : loading ? (
+              <div className={`flex items-center gap-2 ${theme.colors.accent} bg-black/50 px-3 py-1 rounded-full`}><Loader2 className="w-3 h-3 animate-spin" /><span className="text-[10px] font-bold tracking-wider">LOADING…</span></div>
+            ) : !isOnline ? (
+              <div className="flex items-center gap-2 bg-black/60 text-red-300 px-3 py-1 rounded-full text-[10px] font-bold"><WifiOff className="w-3 h-3" /> OFFLINE</div>
+            ) : null}
+          </div>
+        </div>
+
+        {/* --- TITLE --- */}
+        <div className="w-full flex items-center gap-2 mb-2 px-1">
+          <div className="flex-1 min-w-0">
+            <ScrollingTitle text={title} className={`text-xl sm:text-2xl font-serif font-medium tracking-wide ${theme.colors.textMain}`} />
+            <p className={`text-center text-[11px] uppercase tracking-[0.2em] opacity-80 mt-1 ${theme.colors.textSub}`}>
+              {activeMode === 'live' ? 'Amritsar, Punjab' : activeMode === 'local' ? 'Saved Recording' : 'SGPC Archive'}
+            </p>
+          </div>
+          <button onClick={toggleLike} className={`p-2 rounded-full ${theme.colors.hover}`} aria-label={liked ? 'Unlike' : 'Like'}>
+            <Heart className={`w-6 h-6 ${liked ? 'fill-red-500 text-red-500' : theme.colors.textSub}`} />
+          </button>
+        </div>
+
+        {/* --- RAGI ON DUTY (live) --- */}
+        {activeMode === 'live' && (
+          <button onClick={() => setPanel('duties')} className={`w-full mb-4 px-3 py-2 rounded-xl border flex items-center gap-3 text-left ${theme.colors.iconBg} ${theme.colors.cardBorder}`}>
+            <CalendarClock className={`w-5 h-5 shrink-0 ${theme.colors.accent}`} />
+            <div className="flex-1 min-w-0">
+              {duty.current ? (
+                <p className={`text-sm font-medium truncate ${theme.colors.textMain}`}>{duty.current.ragi}<span className={`font-normal ${theme.colors.textSub}`}> · {duty.current.slot.label}</span></p>
+              ) : (
+                <p className={`text-sm truncate ${theme.colors.textMain}`}>{duty.roster ? 'No kirtan duty right now' : duty.loading ? 'Loading duty list…' : 'Kirtan duty list'}</p>
+              )}
+              {duty.next && (
+                <p className={`text-[11px] truncate ${theme.colors.textSub}`}>Next: {duty.next.ragi} at {formatLocalTime(duty.next.startsAt)}</p>
+              )}
+            </div>
+            <ChevronRight className={`w-4 h-4 shrink-0 ${theme.colors.textSub}`} />
+          </button>
+        )}
+
+        {/* --- PROGRESS --- */}
+        <div className="w-full px-1 mb-4">
+          <div className={`flex justify-between text-[10px] font-medium mb-2 ${theme.colors.textSub}`}>
+            <span className={activeMode === 'live' ? 'text-red-500 font-bold' : ''}>{activeMode === 'live' ? '● LIVE' : fmt(position)}</span>
+            <span>{activeMode === 'live' ? (settings.lowDataMode ? 'LOW DATA · 24 kbps' : `${resolveLiveStream().kbps} kbps`) : fmt(ps.durationSec)}</span>
+          </div>
+          <div className="relative h-6 flex items-center">
+            <input
+              type="range" min={0} max={activeMode === 'live' ? 100 : ps.durationSec || 100} step={1}
+              value={activeMode === 'live' ? 100 : position}
+              disabled={activeMode === 'live'}
+              aria-label="Seek"
+              onChange={(e) => setDragValue(parseFloat(e.target.value))}
+              onMouseUp={() => { if (dragValue != null) engine.seek(dragValue); setDragValue(null); }}
+              onTouchEnd={() => { if (dragValue != null) engine.seek(dragValue); setDragValue(null); }}
+              onKeyUp={() => { if (dragValue != null) engine.seek(dragValue); setDragValue(null); }}
+              className={`w-full h-1.5 rounded-full appearance-none ${activeMode === 'live' ? 'cursor-not-allowed [&::-webkit-slider-thumb]:hidden' : `cursor-pointer [&::-webkit-slider-thumb]:appearance-none [&::-webkit-slider-thumb]:w-4 [&::-webkit-slider-thumb]:h-4 [&::-webkit-slider-thumb]:rounded-full [&::-webkit-slider-thumb]:${theme.colors.accentBg}`} ${theme.colors.sliderTrack}`}
+            />
+            <div className={`absolute left-0 h-1.5 rounded-full pointer-events-none ${activeMode === 'live' ? 'bg-red-500 shadow-[0_0_10px_rgba(239,68,68,0.5)]' : theme.colors.accentBg}`}
+              style={{ width: activeMode === 'live' ? '100%' : `${ps.durationSec ? (position / ps.durationSec) * 100 : 0}%` }} />
+          </div>
+        </div>
+
+        {/* --- RETRY BANNER --- */}
+        {showRetry && (
+          <button onClick={() => engine.retry()} className="w-full mb-4 py-2 rounded-xl bg-red-500/15 border border-red-500/30 text-red-400 text-sm font-medium flex items-center justify-center gap-2">
+            <RefreshCw className="w-4 h-4" /> Stream interrupted · Tap to reconnect
+          </button>
+        )}
+
+        {/* --- CONTROLS --- */}
+        <div className="flex items-center justify-between w-full px-2">
+          {activeMode === 'live' ? (
+            <button onClick={cycleSleep} className={`flex flex-col items-center gap-1 w-12 ${sleepLeft ? theme.colors.accent : theme.colors.textSub}`} aria-label="Sleep timer">
+              <Moon className="w-5 h-5" /> <span className="text-[10px]">{sleepLeft ? `${sleepLeft}m` : 'Sleep'}</span>
+            </button>
+          ) : (
+            <button onClick={() => setLoopMode((l) => (l === 'off' ? 'all' : l === 'all' ? 'one' : 'off'))} className={`w-12 flex justify-center ${loopMode !== 'off' ? theme.colors.accent : theme.colors.textSub}`} aria-label="Repeat">
+              {loopMode === 'one' ? <Repeat1 className="w-5 h-5" /> : <Repeat className="w-5 h-5" />}
+            </button>
+          )}
+
+          {activeMode !== 'live' && <button onClick={() => engine.previous()} className={`p-2 ${theme.colors.textSub} rounded-full`} aria-label="Previous"><SkipBack className="w-7 h-7 fill-current" /></button>}
+
+          <button onClick={togglePlay} className={`w-16 h-16 rounded-full flex items-center justify-center shadow-xl active:scale-95 transition-all ${theme.type === 'dark' ? 'bg-white text-black' : 'bg-black text-white'}`} aria-label={ps.playWhenReady ? 'Pause' : 'Play'}>
+            {showRetry ? <RefreshCw className="w-7 h-7" /> : loading ? <Loader2 className="w-7 h-7 animate-spin" /> : ps.playWhenReady ? <Pause className="w-8 h-8 fill-current" /> : <Play className="w-8 h-8 fill-current ml-1" />}
+          </button>
+
+          {activeMode !== 'live' && <button onClick={() => engine.next()} className={`p-2 ${theme.colors.textSub} rounded-full`} aria-label="Next"><SkipForward className="w-7 h-7 fill-current" /></button>}
+
+          <button
+            onClick={() => (recKind === 'audio' ? stopRecording() : startAudioRecording())}
+            disabled={activeMode === 'local' || recKind === 'status'}
+            className={`flex flex-col items-center gap-1 w-12 ${activeMode === 'local' || recKind === 'status' ? 'opacity-30' : ''} ${recKind === 'audio' ? 'text-red-500' : theme.colors.textSub}`}
+            aria-label={recKind === 'audio' ? 'Stop recording' : 'Record'}
+          >
+            {recKind === 'audio' ? <Square className="w-5 h-5 fill-current" /> : <Mic className="w-5 h-5" />}
+            <span className="text-[10px]">{recKind === 'audio' ? fmt(recSeconds) : 'Rec'}</span>
+          </button>
+        </div>
       </div>
-      
-      <audio ref={audioRef} playsInline onError={(e) => { console.error("Audio Error", e); setStatus(ConnectionStatus.ERROR); }} />
     </div>
   );
 };

@@ -1,0 +1,42 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+:root {
+  --sat: env(safe-area-inset-top, 0px);
+  --sab: env(safe-area-inset-bottom, 0px);
+  /* Fallback app height for WebViews without dvh support (Chrome < 108).
+     Updated from JS on resize, see index.tsx. */
+  --app-h: 100vh;
+}
+
+html, body, #root { height: 100%; }
+
+body {
+  font-family: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  background-color: #020617;
+  color: #f8fafc;
+  overscroll-behavior-y: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.app-height { height: 100vh; height: var(--app-h); }
+@supports (height: 100dvh) { .app-height { height: 100dvh; } }
+
+.pt-safe { padding-top: max(var(--sat), 0.75rem); }
+.pb-safe { padding-bottom: max(var(--sab), 0.5rem); }
+
+.gurmukhi { font-family: 'Noto Serif Gurmukhi', serif; }
+
+.scrollbar-hide::-webkit-scrollbar { display: none; }
+.scrollbar-hide { -ms-overflow-style: none; scrollbar-width: none; }
+
+/* Old class names used by components; previously no-ops on the CDN build. */
+.animate-in.fade-in { animation: fade-in 0.3s ease-out; }
+.animate-in.slide-in-from-bottom-4 { animation: slide-up 0.3s ease-out; }
+@keyframes fade-in { from { opacity: 0; } to { opacity: 1; } }
+@keyframes slide-up { from { transform: translateY(1rem); opacity: 0; } to { transform: none; opacity: 1; } }
+
+/* Android TV / keyboard: visible focus ring for D-pad navigation. */
+:focus-visible { outline: 3px solid #fbbf24; outline-offset: 2px; border-radius: 9999px; }
+body.tv-mode button:focus, body.tv-mode [tabindex]:focus { outline: 4px solid #fbbf24; outline-offset: 3px; }

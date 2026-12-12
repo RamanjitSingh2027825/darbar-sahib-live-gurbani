@@ -9,7 +9,7 @@ interface RecordingsListProps {
   onPlayRecording: (fileName: string) => void; // CHANGED: url -> fileName
   currentPlayingUrl: string | null;
   isPlayerPaused: boolean;
-  onFilesChanged: () => void;
+  onFilesChanged?: () => void;
 }
 
 const RecordingsList: React.FC<RecordingsListProps> = ({ 
@@ -29,7 +29,8 @@ const RecordingsList: React.FC<RecordingsListProps> = ({
   const loadRecordings = async () => {
     try {
       const result = await Filesystem.readdir({ path: '', directory: Directory.Documents });
-      setFiles(result.files.filter(f => f.name.endsWith('.webm') || f.name.endsWith('.mp3')).sort((a, b) => (b.mtime || 0) - (a.mtime || 0)));
+      // Hidden ".rec_tmp_*" files are recordings still in progress / awaiting a name.
+      setFiles(result.files.filter(f => !f.name.startsWith('.') && /\.(webm|mp3|aac|m4a)$/i.test(f.name)).sort((a, b) => (b.mtime || 0) - (a.mtime || 0)));
     } catch (err) { console.error('Error loading files:', err); }
   };
 
@@ -38,21 +39,23 @@ const RecordingsList: React.FC<RecordingsListProps> = ({
     try { 
       await Filesystem.deleteFile({ path: fileName, directory: Directory.Documents }); 
       loadRecordings(); 
-      onFilesChanged();
+      onFilesChanged?.();
     } 
     catch (err) { console.error('Delete failed:', err); }
   };
 
-  const startRenaming = (file: FileInfo) => { setEditingId(file.name); setRenameText(file.name.replace('.webm', '')); };
+  const extOf = (name: string) => (name.match(/\.(webm|mp3|aac|m4a)$/i)?.[0] || '.webm');
+  const startRenaming = (file: FileInfo) => { setEditingId(file.name); setRenameText(file.name.replace(/\.(webm|mp3|aac|m4a)$/i, '')); };
 
   const saveRename = async (oldName: string) => {
     if (!renameText.trim()) { setEditingId(null); return; }
-    const newName = `${renameText.trim()}.webm`;
+    // Keep the original extension (renaming an .mp3 to .webm made it unplayable).
+    const newName = `${renameText.trim().replace(/[\\/:*?"<>|]/g, '_')}${extOf(oldName)}`;
     try { 
       await Filesystem.rename({ from: oldName, to: newName, directory: Directory.Documents }); 
       setEditingId(null); 
       loadRecordings(); 
-      onFilesChanged();
+      onFilesChanged?.();
     } 
     catch (err) { console.error('Rename failed:', err); alert('Could not rename file.'); }
   };
@@ -63,14 +66,14 @@ const RecordingsList: React.FC<RecordingsListProps> = ({
   };
 
   return (
-    <div className={`absolute inset-0 z-50 flex flex-col animate-in fade-in duration-200 ${theme.colors.appBg}`}>
+    <div className={`absolute inset-0 z-50 pb-safe flex flex-col animate-in fade-in duration-200 ${theme.colors.appBg}`}>
       {/* Header */}
       <div className={`p-4 border-b flex justify-between items-center ${theme.colors.cardBg} ${theme.colors.cardBorder}`}>
         <h2 className={`text-lg font-medium flex items-center gap-2 ${theme.colors.textMain}`}>
             <FileAudio className={`w-5 h-5 ${theme.colors.accent}`} />
             Saved Recordings
         </h2>
-        <button onClick={onClose} className={`p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}>
+        <button onClick={onClose} aria-label="Close" className={`p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}>
           <X className="w-6 h-6" />
         </button>
       </div>

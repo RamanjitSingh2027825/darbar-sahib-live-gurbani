@@ -2,28 +2,27 @@ import React from 'react';
 import Header from './components/Header';
 import AudioPlayer from './components/AudioPlayer';
 import { ThemeProvider, useTheme } from './contexts/ThemeContext';
+import { useSettings } from './services/settings';
 
 const AppContent: React.FC = () => {
   const { theme } = useTheme();
+  const [settings] = useSettings();
 
   return (
-    <div className={`h-[100dvh] w-full relative overflow-hidden transition-colors duration-700 ${theme.colors.appBg} ${theme.colors.textMain}`}>
+    <div className={`app-height w-full relative overflow-hidden transition-colors duration-700 ${theme.colors.appBg} ${theme.colors.textMain}`}>
       
-      {/* 1. Base Background Image (Slightly visible) */}
-      <div 
+      {/* 1. Base Background Image (Slightly visible). Skipped in low-data mode. */}
+      {!settings.lowDataMode && <div 
         className={`absolute inset-0 z-0 transition-opacity duration-1000 ${theme.type === 'light' ? 'opacity-[0.03]' : 'opacity-[0.15]'}`}
         style={{
-            backgroundImage: `url('https://images.unsplash.com/photo-1564101169894-2c2d1a74523f?q=80&w=2574&auto=format&fit=crop')`, 
+            backgroundImage: `url('https://images.unsplash.com/photo-1564101169894-2c2d1a74523f?q=60&w=1200&auto=format&fit=crop')`, 
             backgroundSize: 'cover',
             backgroundPosition: 'center',
-            filter: 'grayscale(100%) blur(2px)' // Grayscale to match theme colors better
+            // No CSS filter here: a full-screen blur/grayscale filter is re-rasterised on
+            // every frame and made low-end phones stutter.
         }}
-      />
+      />}
       
-      {/* 2. Texture Overlay (Grain) - Adds "Paper/Fabric" feel */}
-      <div className="absolute inset-0 z-0 opacity-[0.07] pointer-events-none" 
-           style={{ backgroundImage: `url("data:image/svg+xml,%3Csvg viewBox='0 0 200 200' xmlns='http://www.w3.org/2000/svg'%3E%3Cfilter id='noiseFilter'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.65' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23noiseFilter)'/%3E%3C/svg%3E")` }} 
-      />
 
       {/* 3. Gradient Tint */}
       <div className={`absolute inset-0 z-0 bg-gradient-to-b from-transparent via-${theme.colors.appBg.split('-')[1]}/50 to-${theme.colors.appBg.split('-')[1]} pointer-events-none`} />
@@ -33,13 +32,14 @@ const AppContent: React.FC = () => {
             <Header />
         </div>
 
-        <main className="flex-1 overflow-y-auto overflow-x-hidden w-full flex flex-col justify-center">
-          <div className="container mx-auto px-4 py-4 flex flex-col items-center gap-8">
+        <main className="flex-1 overflow-y-auto overflow-x-hidden w-full flex flex-col">
+          {/* my-auto centers when there is room but never clips the top on short screens */}
+          <div className="w-full mx-auto my-auto px-3 sm:px-4 py-3 flex flex-col items-center">
             <AudioPlayer />
           </div>
         </main>
 
-        <footer className={`shrink-0 pt-4 pb-8 text-center text-[10px] uppercase tracking-widest opacity-40 ${theme.colors.textMain}`}>
+        <footer className={`shrink-0 pt-2 pb-safe text-center text-[10px] uppercase tracking-widest opacity-40 ${theme.colors.textMain}`}>
             <p>Darbar Sahib Live Viewer</p>
         </footer>
       </div>

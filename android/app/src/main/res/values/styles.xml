@@ -13,6 +13,11 @@
         <item name="windowActionBar">false</item>
         <item name="windowNoTitle">true</item>
         <item name="android:background">@null</item>
+        <!-- Dark system bars to match the app (they showed as white bands). -->
+        <item name="android:windowBackground">@color/appDark</item>
+        <item name="android:statusBarColor">@color/appDark</item>
+        <item name="android:navigationBarColor">@color/appDark</item>
+        <item name="android:windowLightStatusBar">false</item>
     </style>
 
 

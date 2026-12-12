@@ -16,7 +16,7 @@ const ThemeSwitcher: React.FC = () => {
   return (
     <div className="relative flex items-center z-50">
       <div 
-        className={`absolute right-0 flex items-center gap-3 p-2 pr-14 rounded-full border backdrop-blur-xl transition-all duration-500 ease-out origin-right overflow-hidden z-20
+        className={`absolute right-0 flex items-center gap-3 p-2 pr-14 rounded-full border transition-all duration-500 ease-out origin-right overflow-hidden z-20
           ${isOpen ? 'w-[220px] opacity-100 shadow-xl' : 'w-10 opacity-0 pointer-events-none'}
           ${theme.colors.cardBg} ${theme.colors.cardBorder}
         `}

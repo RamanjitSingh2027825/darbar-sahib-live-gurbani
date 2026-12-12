@@ -10,10 +10,13 @@
   },
   "dependencies": {
     "@capacitor/android": "^7.4.4",
+    "@capacitor/app": "^7.1.2",
     "@capacitor/core": "^7.4.4",
     "@capacitor/filesystem": "^7.1.4",
+    "@capacitor/local-notifications": "^7.0.7",
     "@capacitor/toast": "^7.0.2",
     "lucide-react": "^0.554.0",
+    "pdfjs-dist": "^4.10.38",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "react-virtuoso": "^4.15.0"
@@ -21,7 +24,12 @@
   "devDependencies": {
     "@capacitor/cli": "^7.4.4",
     "@types/node": "^22.14.0",
+    "@vitejs/plugin-legacy": "^6.1.1",
     "@vitejs/plugin-react": "^5.0.0",
+    "autoprefixer": "^10.7.1",
+    "postcss": "^8.5.35",
+    "tailwindcss": "^3.4.19",
+    "terser": "^5.51.4",
     "typescript": "~5.8.2",
     "vite": "^6.2.0"
   }

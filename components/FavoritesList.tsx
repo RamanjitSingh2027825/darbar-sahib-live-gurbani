@@ -1,14 +1,9 @@
 import React, { useEffect, useState } from 'react';
-import { X, Heart, Play, Trash2, Radio, Globe, FileAudio } from 'lucide-react';
-import { useTheme } from '../contexts/ThemeContext'; // IMPORT THEME
+import { X, Heart, Play, Trash2, Radio, Globe, FileAudio, AlertTriangle } from 'lucide-react';
+import { useTheme } from '../contexts/ThemeContext';
+import { FavoriteItem, loadFavorites as readFavorites, removeFavorite as deleteFavorite } from '../services/favorites';
 
-export interface FavoriteItem {
-  id: string;
-  title: string;
-  type: 'live' | 'local' | 'remote';
-  url: string;
-  date: number;
-}
+export type { FavoriteItem };
 
 interface FavoritesListProps {
   onClose: () => void;
@@ -21,21 +16,12 @@ const FavoritesList: React.FC<FavoritesListProps> = ({ onClose, onPlay }) => {
 
   useEffect(() => { loadFavorites(); }, []);
 
-  const loadFavorites = () => {
-    try {
-      const stored = localStorage.getItem('darbar_favorites');
-      if (stored) {
-          const parsed = JSON.parse(stored) as FavoriteItem[];
-          setFavorites(parsed.sort((a, b) => b.date - a.date));
-      }
-    } catch (e) { console.error(e); }
-  };
+  const loadFavorites = () => setFavorites(readFavorites().sort((a, b) => b.date - a.date));
 
   const removeFavorite = (e: React.MouseEvent, id: string) => {
     e.stopPropagation();
-    const updated = favorites.filter(f => f.id !== id);
-    setFavorites(updated);
-    localStorage.setItem('darbar_favorites', JSON.stringify(updated));
+    deleteFavorite(id);
+    loadFavorites();
   };
 
   const getIcon = (type: string) => {
@@ -48,14 +34,14 @@ const FavoritesList: React.FC<FavoritesListProps> = ({ onClose, onPlay }) => {
   };
 
   return (
-    <div className={`absolute inset-0 z-50 flex flex-col animate-in slide-in-from-bottom-4 duration-300 ${theme.colors.appBg}`}>
+    <div className={`absolute inset-0 z-50 pb-safe flex flex-col animate-in slide-in-from-bottom-4 duration-300 ${theme.colors.appBg}`}>
       {/* Header */}
       <div className={`p-4 border-b flex items-center justify-between ${theme.colors.cardBg} ${theme.colors.cardBorder}`}>
         <h2 className={`text-lg font-bold flex items-center gap-2 ${theme.colors.textMain}`}>
            <Heart className="w-5 h-5 text-red-500 fill-current" />
            Liked Items
         </h2>
-        <button onClick={onClose} className={`p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}>
+        <button onClick={onClose} aria-label="Close" className={`p-2 rounded-full transition-colors ${theme.colors.iconBg} ${theme.colors.textSub} ${theme.colors.hover}`}>
           <X className="w-5 h-5" />
         </button>
       </div>
@@ -79,6 +65,7 @@ const FavoritesList: React.FC<FavoritesListProps> = ({ onClose, onPlay }) => {
                             <span>{item.type}</span>
                             <span>•</span>
                             <span>{new Date(item.date).toLocaleDateString()}</span>
+                            {item.broken && (<><span>•</span><span className="text-amber-500 normal-case flex items-center gap-1"><AlertTriangle className="w-3 h-3" />Like again from archive</span></>)}
                         </div>
                     </div>
                     <button onClick={(e) => removeFavorite(e, item.id)} className={`p-2 transition-colors ${theme.colors.textSub} hover:text-red-400`}>
