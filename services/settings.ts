@@ -17,6 +17,8 @@ export interface DisplaySettings {
   larivaar: boolean;
   sourceInfo: boolean;
   ragiInfo: boolean;
+  /** Cast the live kirtan as a video with the verses on it (works with any Chromecast). */
+  chromecastVerses: boolean;
   background: 'black' | 'theme' | 'deep-blue';
   fontScale: number;
   /** Only put a recognised shabad on screen at or above this confidence (0–1). */
@@ -60,6 +62,7 @@ export const DEFAULT_DISPLAY: DisplaySettings = {
   larivaar: false,
   sourceInfo: true,
   ragiInfo: true,
+  chromecastVerses: true,
   background: 'black',
   fontScale: 1,
   minConfidence: 0.7,

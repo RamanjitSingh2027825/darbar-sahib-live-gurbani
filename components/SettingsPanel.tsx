@@ -150,6 +150,7 @@ const SettingsPanel: React.FC<Props> = ({ onClose, onCast }) => {
             ['larivaar', 'Larivaar', 'Words joined, as in the saroop'],
             ['sourceInfo', 'Source, Ang, raag & writer', 'Small footer'],
             ['ragiInfo', 'Ragi on duty & Live', 'Small footer, live only'],
+            ['chromecastVerses', 'Show Gurbani on Chromecast', 'Casts live kirtan as a video with the verses · TV runs ~8 s behind · same Wi-Fi'],
           ] as [keyof DisplaySettings, string, string][]).map(([k, label, hint]) => (
             <Toggle key={k} label={label} hint={hint} on={!!s.display[k]} onChange={(v) => setDisplay({ [k]: v } as Partial<DisplaySettings>)} />
           ))}

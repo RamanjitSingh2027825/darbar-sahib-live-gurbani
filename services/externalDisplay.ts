@@ -86,6 +86,7 @@ export const useGurbaniOutputs = ({ enabled, isLive, ragi, slot, onTitle }: Opti
       ...payload,
       ragi: d.ragiInfo && isLive ? [ragi || 'Live Kirtan', slot, 'Sri Harmandir Sahib'].filter(Boolean).join(' · ') : '',
       fontScale: d.fontScale,
+      chromecastVerses: d.chromecastVerses,
       background: BG[d.background] || '#000000',
       accent: '#FBBF24',
     }).catch(() => {});

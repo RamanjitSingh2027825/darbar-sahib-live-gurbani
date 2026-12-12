@@ -100,11 +100,23 @@ public class ExternalDisplayPlugin extends Plugin {
     public void update(PluginCall call) {
         JSObject data = call.getData();
         last = data;
+        com.ramanjitsingh.darbarlive.tv.TvStream.enabled = data.optBoolean("chromecastVerses", true);
+        com.ramanjitsingh.darbarlive.tv.TvStream.setPayload(data);
         main.post(() -> {
             boolean ok = show(data);
             boolean cast = sendToCast(data);
             call.resolve(new JSObject().put("shown", ok || cast).put("cast", cast));
         });
+    }
+
+    /** Test hook: start the Chromecast verse video without a Chromecast. Resolves {url}. */
+    @PluginMethod
+    public void debugTvStream(PluginCall call) {
+        String src = call.getString("source");
+        new Thread(() -> {
+            String u = src == null ? null : com.ramanjitsingh.darbarlive.tv.TvStream.get().start(src);
+            call.resolve(new JSObject().put("url", u));
+        }).start();
     }
 
     @PluginMethod
@@ -115,6 +127,7 @@ public class ExternalDisplayPlugin extends Plugin {
             JSObject idle = new JSObject();
             idle.put("mode", "idle"); idle.put("gurmukhi", "ੴ"); idle.put("next", "ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ");
             sendToCast(idle);
+            com.ramanjitsingh.darbarlive.tv.TvStream.setPayload(idle);
             call.resolve();
         });
     }
