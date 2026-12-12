@@ -30,7 +30,12 @@ public final class TvMediaItemConverter implements MediaItemConverter {
             String url = TvStream.get().start(lc.uri.toString());
             if (url != null) {
                 originals.put(url, item);
-                MediaItem tv = item.buildUpon().setUri(url).setMimeType(MimeTypes.APPLICATION_M3U8).build();
+                // Marked live (streamType LIVE on the TV) with a short target delay, so the
+                // receiver keeps a small buffer and verse changes show sooner.
+                MediaItem tv = item.buildUpon().setUri(url).setMimeType(MimeTypes.VIDEO_MP4)
+                        .setLiveConfiguration(new MediaItem.LiveConfiguration.Builder()
+                                .setTargetOffsetMs(1000).setMinOffsetMs(500).setMaxOffsetMs(3000).build())
+                        .build();
                 Log.i("TvStream", "casting verse video " + url);
                 return base.toMediaQueueItem(tv);
             }

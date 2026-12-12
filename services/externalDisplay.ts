@@ -7,7 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Capacitor, registerPlugin, PluginListenerHandle } from '@capacitor/core';
 import { displayWords, transliterate } from './gurbani';
 import { getSettings, useSettings } from './settings';
-import { isConfident, useShabadSession } from './shabadSession';
+import { useShabadSession } from './shabadSession';
 import { PAUSE_COLORS } from '../components/GurbaniText';
 
 interface ExternalDisplayPlugin {
@@ -50,7 +50,7 @@ export const useGurbaniOutputs = ({ enabled, isLive, ragi, slot, onTitle }: Opti
 
   useEffect(() => {
     const d = settings.display;
-    const confident = !!session.shabad && !!session.lines && isConfident(session);
+    const confident = !!session.shabad && !!session.lines;
     const line = confident ? session.lines![session.current] : undefined;
     const next = confident ? session.lines![session.current + 1] : undefined;
 
@@ -98,4 +98,3 @@ export const useGurbaniOutputs = ({ enabled, isLive, ragi, slot, onTitle }: Opti
   return displays;
 };
 
-export const minConfidenceLabel = () => `${Math.round(getSettings().display.minConfidence * 100)}%`;

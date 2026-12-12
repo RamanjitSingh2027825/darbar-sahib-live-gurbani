@@ -1,8 +1,7 @@
 import React from 'react';
-import { X, Wifi, Signal, Cast, AudioLines, Radio, Mic, MonitorPlay, Server } from 'lucide-react';
+import { X, Wifi, Signal, Cast, MonitorPlay } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
-import { useSettings, StreamQuality, RecognitionEngine, DisplaySettings, DEFAULT_DISPLAY } from '../services/settings';
-import { ENGINE_INFO } from '../services/recognition';
+import { useSettings, StreamQuality, DisplaySettings, DEFAULT_DISPLAY } from '../services/settings';
 import { LIVE_STREAMS, resolveLiveQuality } from '../services/streams';
 
 interface Props { onClose: () => void; onCast?: () => void; }
@@ -67,76 +66,6 @@ const SettingsPanel: React.FC<Props> = ({ onClose, onCast }) => {
           </button>
         </section>
 
-        {/* ---------------- Shabad recognition ---------------- */}
-        <section className="space-y-2">
-          <h3 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${theme.colors.textSub}`}><AudioLines className="w-4 h-4" /> Shabad recognition</h3>
-          <p className={`text-[11px] px-1 ${theme.colors.textSub}`}>Listen to</p>
-          {([
-            { id: 'live', icon: Radio, label: 'Live kirtan automatically', hint: `Listens to the live stream for ${s.listenSeconds}s (more if unsure). Nothing to do.` },
-            { id: 'mic', icon: Mic, label: 'Me reciting', hint: 'Speak or sing a line into the phone when searching.' },
-          ] as const).map((o) => (
-            <button key={o.id} onClick={() => update({ recognitionSource: o.id })} className={row}>
-              <o.icon className={`w-5 h-5 shrink-0 ${theme.colors.accent}`} />
-              <div className="flex-1">
-                <p className={`text-sm font-medium ${theme.colors.textMain}`}>{o.label}{o.id === 'live' ? ' (default)' : ''}</p>
-                <p className={`text-[11px] ${theme.colors.textSub}`}>{o.hint}</p>
-              </div>
-              <Dot on={s.recognitionSource === o.id} />
-            </button>
-          ))}
-
-          <p className={`text-[11px] px-1 pt-2 ${theme.colors.textSub}`}>Recognition engine</p>
-          {(Object.keys(ENGINE_INFO) as RecognitionEngine[]).map((id) => (
-            <button key={id} onClick={() => update({ recognitionEngine: id })} className={row}>
-              <span className={`w-7 h-7 rounded-full text-xs font-bold flex items-center justify-center shrink-0 ${s.recognitionEngine === id ? `${theme.colors.accentBg} text-white` : `${theme.colors.iconBg} ${theme.colors.textSub}`}`}>{ENGINE_INFO[id].short}</span>
-              <div className="flex-1">
-                <p className={`text-sm font-medium ${theme.colors.textMain}`}>{ENGINE_INFO[id].label}{id === 'android' ? ' (default)' : ''}</p>
-                <p className={`text-[11px] ${theme.colors.textSub}`}>{ENGINE_INFO[id].hint}</p>
-              </div>
-              <Dot on={s.recognitionEngine === id} />
-            </button>
-          ))}
-
-          {s.recognitionEngine === 'whisper-device' && (
-            <div className={`${row} flex-col items-stretch`}>
-              <p className={`text-xs font-medium ${theme.colors.textMain}`}>Whisper model</p>
-              <div className="flex gap-2 flex-wrap">
-                {[
-                  { id: 'onnx-community/whisper-tiny', label: 'Tiny · 40 MB' },
-                  { id: 'onnx-community/whisper-base', label: 'Base · 80 MB' },
-                  { id: 'onnx-community/whisper-small', label: 'Small · 250 MB' },
-                ].map((m) => (
-                  <button key={m.id} onClick={() => update({ whisperDeviceModel: m.id })}
-                    className={`px-3 py-1.5 rounded-full text-xs ${s.whisperDeviceModel === m.id ? `${theme.colors.accentBg} text-white` : `${theme.colors.iconBg} ${theme.colors.textSub}`}`}>{m.label}</button>
-                ))}
-              </div>
-              <p className={`text-[11px] ${theme.colors.textSub}`}>Downloaded once on Wi-Fi, then works offline. Bigger is more accurate and slower.</p>
-            </div>
-          )}
-
-          {s.recognitionEngine === 'whisper-server' && (
-            <div className={`${row} flex-col items-stretch`}>
-              <p className={`text-xs font-medium flex items-center gap-1.5 ${theme.colors.textMain}`}><Server className="w-4 h-4" /> Your Whisper server</p>
-              <input value={s.whisperServerUrl} onChange={(e) => update({ whisperServerUrl: e.target.value })} placeholder="https://your-name-darbar.hf.space/transcribe"
-                className={`w-full border rounded-lg px-3 py-2 bg-transparent text-sm outline-none ${theme.colors.textMain} ${theme.colors.cardBorder}`} inputMode="url" autoCapitalize="off" autoCorrect="off" />
-              <input value={s.whisperServerKey} onChange={(e) => update({ whisperServerKey: e.target.value })} placeholder="API key (optional)" type="password"
-                className={`w-full border rounded-lg px-3 py-2 bg-transparent text-sm outline-none ${theme.colors.textMain} ${theme.colors.cardBorder}`} autoCapitalize="off" />
-              <input value={s.whisperServerModel} onChange={(e) => update({ whisperServerModel: e.target.value })} placeholder="Model (OpenAI-compatible services)"
-                className={`w-full border rounded-lg px-3 py-2 bg-transparent text-sm outline-none ${theme.colors.textMain} ${theme.colors.cardBorder}`} autoCapitalize="off" autoCorrect="off" />
-              <p className={`text-[11px] ${theme.colors.textSub}`}>Works with the server in this app's repo (server/README.md) or any OpenAI-compatible transcription endpoint. Must be https.</p>
-            </div>
-          )}
-
-          <p className={`text-[11px] px-1 pt-2 ${theme.colors.textSub}`}>Listening time per try (at least 15 s)</p>
-          <div className="flex gap-2 px-1">
-            {[15, 20, 30].map((n) => (
-              <button key={n} onClick={() => update({ listenSeconds: n })}
-                className={`px-4 py-1.5 rounded-full text-xs ${s.listenSeconds === n ? `${theme.colors.accentBg} text-white` : `${theme.colors.iconBg} ${theme.colors.textSub}`}`}>{n}s</button>
-            ))}
-          </div>
-          <Toggle label="Keep following on the TV screen" hint="While the TV / projector view is open on live, keep listening and move to the line being sung." on={s.autoFollow} onChange={(v) => update({ autoFollow: v })} />
-        </section>
-
         {/* ---------------- Gurbani display ---------------- */}
         <section className="space-y-2">
           <h3 className={`text-xs font-bold uppercase tracking-wider flex items-center gap-2 ${theme.colors.textSub}`}><MonitorPlay className="w-4 h-4" /> Gurbani on TV & projector</h3>
@@ -171,14 +100,6 @@ const SettingsPanel: React.FC<Props> = ({ onClose, onCast }) => {
             ))}
           </div>
 
-          <p className={`text-[11px] px-1 pt-2 ${theme.colors.textSub}`}>Show a recognised shabad on the TV only when</p>
-          <div className="flex gap-2 px-1 flex-wrap">
-            {([[0.8, 'Very sure'], [0.7, 'Sure (default)'], [0.5, 'Fairly sure']] as const).map(([v, label]) => (
-              <button key={v} onClick={() => setDisplay({ minConfidence: v })}
-                className={`px-3 py-1.5 rounded-full text-xs ${s.display.minConfidence === v ? `${theme.colors.accentBg} text-white` : `${theme.colors.iconBg} ${theme.colors.textSub}`}`}>{label}</button>
-            ))}
-          </div>
-          <p className={`text-[11px] px-1 ${theme.colors.textSub}`}>Until then the screen shows ੴ and Sri Harmandir Sahib, never a guess.</p>
           <button onClick={() => update({ display: DEFAULT_DISPLAY })} className={`text-xs underline px-1 ${theme.colors.textSub}`}>Reset display options</button>
         </section>
 

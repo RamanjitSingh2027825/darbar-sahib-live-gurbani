@@ -25,12 +25,14 @@ import java.util.List;
  */
 final class TvFrameRenderer {
     static final int W = 1280, H = 720;
-    private static final long FADE_MS = 500;
+    private static final long FADE_MS = 300;
 
     private Bitmap current, previous;
     private long changedAt;
     private String lastKey = "";
     private final Paint blit = new Paint(Paint.FILTER_BITMAP_FLAG);
+    /** Set when the line changes so the encoder starts a fresh fragment at once. */
+    volatile boolean changed;
 
     TvFrameRenderer() { current = paint(idle()); }
 
@@ -48,6 +50,7 @@ final class TvFrameRenderer {
         previous = current;
         current = next;
         changedAt = System.currentTimeMillis();
+        changed = true;
     }
 
     /** Draws one video frame. */
