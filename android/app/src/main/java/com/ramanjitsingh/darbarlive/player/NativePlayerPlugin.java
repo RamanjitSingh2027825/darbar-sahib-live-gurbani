@@ -195,6 +195,24 @@ public class NativePlayerPlugin extends Plugin {
         });
     }
 
+    /**
+     * Turn the player's audio-focus handling off while the speech recogniser listens
+     * through the microphone, so the kirtan keeps playing for the mic to hear.
+     */
+    @PluginMethod
+    public void setAudioFocusHandling(PluginCall call) {
+        boolean handle = call.getBoolean("enabled", true);
+        withController(() -> {
+            if (controller.isCommandAvailable(Player.COMMAND_SET_AUDIO_ATTRIBUTES)) {
+                controller.setAudioAttributes(new androidx.media3.common.AudioAttributes.Builder()
+                        .setUsage(C.USAGE_MEDIA)
+                        .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+                        .build(), handle);
+            }
+            call.resolve();
+        });
+    }
+
     @PluginMethod
     public void play(PluginCall call) {
         withController(() -> {
@@ -344,7 +362,7 @@ public class NativePlayerPlugin extends Plugin {
                 MediaRouter router = MediaRouter.getInstance(getContext());
                 MediaRouteSelector selector = new MediaRouteSelector.Builder()
                         .addControlCategory(CastMediaControlIntent.categoryForCast(
-                                CastMediaControlIntent.DEFAULT_MEDIA_RECEIVER_APPLICATION_ID))
+                                new GurbaniCastOptionsProvider().getCastOptions(getContext()).getReceiverApplicationId()))
                         .build();
                 MediaRouter.RouteInfo selected = router.getSelectedRoute();
                 if (!selected.isDefaultOrBluetooth() && selected.matchesSelector(selector)) {
