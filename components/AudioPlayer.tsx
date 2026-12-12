@@ -3,13 +3,18 @@ import { createPortal } from 'react-dom';
 import {
   Play, Pause, Radio, Loader2, Moon, Mic, Square,
   ListMusic, SkipBack, SkipForward, Repeat,
-  Repeat1, WifiOff, Globe, Search, X, Heart, Cast, RefreshCw, CalendarClock, ChevronRight,
+  Repeat1, WifiOff, Globe, Search, X, Heart, Cast, RefreshCw, CalendarClock, ChevronRight, BookOpen, MonitorPlay, ScanSearch,
 } from 'lucide-react';
 import RecordingsList from './RecordingsList';
 import KirtanExplorer from './KirtanExplorer';
 import FavoritesList from './FavoritesList';
 import DutySchedule from './DutySchedule';
 import SettingsPanel from './SettingsPanel';
+import GurbaniPanel, { progressText } from './GurbaniPanel';
+import StageView from './StageView';
+import { Gurmukhi } from './GurbaniText';
+import { useShabadSession, identifyOnce, stopFollowing, isConfident } from '../services/shabadSession';
+import { useGurbaniOutputs } from '../services/externalDisplay';
 import { useDutyRoster } from './useDutyRoster';
 import { DirectoryEntry, findTrackUrlByTitle } from '../services/sgpcService';
 import { useTheme } from '../contexts/ThemeContext';
@@ -27,6 +32,7 @@ import {
 import { Filesystem, Directory, FileInfo } from '@capacitor/filesystem';
 import { Capacitor } from '@capacitor/core';
 import { Toast } from '@capacitor/toast';
+import { MIC_DENIED_MESSAGE, openAppSettings } from '../services/recognition';
 
 // --- AUTO-IMPORT IMAGES ---
 const imagesGlob = import.meta.glob('../assets/darbar-sahib-pics/*.{jpg,jpeg,png,webp}', { eager: true });
@@ -35,7 +41,7 @@ const localImages: string[] = Object.values(imagesGlob).map((img) => img.default
 const FALLBACK_IMAGE = 'https://upload.wikimedia.org/wikipedia/commons/thumb/9/94/Golden_Temple_India.jpg/800px-Golden_Temple_India.jpg';
 
 type PlayerMode = 'live' | 'local' | 'remote';
-type Panel = null | 'favorites' | 'explorer' | 'recordings' | 'duties' | 'settings';
+type Panel = null | 'favorites' | 'explorer' | 'recordings' | 'duties' | 'settings' | 'gurbani' | 'stage';
 
 const isNative = Capacitor.isNativePlatform();
 const toast = (text: string, duration: 'short' | 'long' = 'short') => Toast.show({ text, duration }).catch(() => {});
@@ -149,6 +155,20 @@ const AudioPlayer: React.FC = () => {
       navigator.mediaSession.metadata = new MediaMetadata({ title: 'Live Kirtan · Sri Harmandir Sahib', artist: ragiLine });
     }
   }, [ragiLine, activeMode, ps.index >= 0]);
+
+  // Gurbani: second screen (HDMI / wireless display) and the cast / lock-screen title.
+  const shabadSession = useShabadSession();
+  const gurbaniTitle = useRef<string | undefined>();
+  useGurbaniOutputs({
+    enabled: true,
+    isLive: activeMode === 'live',
+    ragi: duty.current?.ragi,
+    slot: duty.current?.slot.label,
+    // Only remember the line. Pushing it to the player re-loads the stream on
+    // Chromecast (a live item cannot change metadata without a reload), which
+    // made the audio re-buffer on every verse change.
+    onTitle: (t) => { gurbaniTitle.current = t; },
+  });
 
   // Switch live bitrate when quality / low-data settings change.
   const liveUrlRef = useRef<string | null>(null);
@@ -527,6 +547,21 @@ const AudioPlayer: React.FC = () => {
           <DutySchedule roster={duty.roster} loading={duty.loading} onRefresh={() => duty.refresh(true)} onClose={() => setPanel(null)} onListenLive={() => { setPanel(null); playLive(); }} now={duty.now} />
         </Overlay>
       )}
+      {panel === 'gurbani' && (
+        <Overlay>
+          <GurbaniPanel onClose={() => setPanel(null)} onOpenStage={() => setPanel('stage')} liveUrl={activeMode === 'live' && ps.playWhenReady ? liveUrlRef.current || undefined : undefined} />
+        </Overlay>
+      )}
+      {panel === 'stage' && createPortal(
+        <StageView
+          onClose={() => setPanel(null)}
+          isLive={activeMode === 'live' && ps.playWhenReady}
+          liveUrl={liveUrlRef.current || undefined}
+          ragi={duty.current?.ragi}
+          slot={duty.current?.slot.label}
+        />,
+        document.body,
+      )}
       {panel === 'settings' && <Overlay><SettingsPanel onClose={() => setPanel(null)} onCast={engine.showCastPicker ? () => engine.showCastPicker!().catch(() => toast('Cast is not available on this device', 'long')) : undefined} /></Overlay>}
 
       {/* Soft glow: a radial gradient instead of a 60px CSS blur (much cheaper to draw). */}
@@ -547,6 +582,7 @@ const AudioPlayer: React.FC = () => {
             <button onClick={() => setPanel('favorites')} className={iconBtn} aria-label="Liked"><Heart className="w-5 h-5" /></button>
             <button onClick={() => setPanel('explorer')} className={iconBtn} aria-label="Search archive"><Search className="w-5 h-5" /></button>
             <button onClick={() => setPanel('recordings')} className={iconBtn} aria-label="Saved recordings"><ListMusic className="w-5 h-5" /></button>
+            <button onClick={() => setPanel('gurbani')} className={iconBtn} aria-label="Gurbani"><BookOpen className="w-5 h-5" /></button>
             {engine.showCastPicker && (
               <button onClick={() => engine.showCastPicker!().catch(() => toast('Cast is not available on this device', 'long'))} className={`${iconBtn} ${ps.isCasting ? theme.colors.accent : ''}`} aria-label="Cast to TV">
                 <Cast className="w-5 h-5" />
@@ -607,6 +643,22 @@ const AudioPlayer: React.FC = () => {
             </div>
             <ChevronRight className={`w-4 h-4 shrink-0 ${theme.colors.textSub}`} />
           </button>
+        )}
+
+        {/* --- SHABAD NOW (live) --- */}
+        {activeMode === 'live' && (
+          <ShabadNowCard
+            session={shabadSession}
+            theme={theme}
+            onIdentify={() => {
+              if (shabadSession.status === 'identifying' || shabadSession.status === 'following') { stopFollowing(); return; }
+              if (!ps.playWhenReady) { toast('Play the live kirtan first'); return; }
+              const s = getSettings();
+              identifyOnce({ source: s.recognitionSource, streamUrl: liveUrlRef.current || undefined });
+            }}
+            onOpen={() => setPanel('gurbani')}
+            onStage={() => setPanel('stage')}
+          />
         )}
 
         {/* --- PROGRESS --- */}
@@ -670,6 +722,44 @@ const AudioPlayer: React.FC = () => {
           </button>
         </div>
       </div>
+    </div>
+  );
+};
+
+/** Compact "which shabad is this" card under the ragi card. */
+const ShabadNowCard: React.FC<{
+  session: ReturnType<typeof useShabadSession>;
+  theme: ReturnType<typeof useTheme>['theme'];
+  onIdentify: () => void;
+  onOpen: () => void;
+  onStage: () => void;
+}> = ({ session, theme, onIdentify, onOpen, onStage }) => {
+  const busy = session.status === 'identifying' || session.status === 'following';
+  const sure = session.shabad && isConfident(session);
+  const line = session.lines?.[session.current];
+  return (
+    <div className={`w-full -mt-2 mb-4 px-3 py-2 rounded-xl border flex items-center gap-3 ${theme.colors.iconBg} ${theme.colors.cardBorder}`}>
+      <button onClick={onIdentify} className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${busy ? 'bg-red-500 text-white' : `${theme.colors.accentBg} text-white`}`} aria-label={busy ? 'Stop listening' : 'Identify shabad'}>
+        {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : <ScanSearch className="w-4 h-4" />}
+      </button>
+      <button onClick={onOpen} className="flex-1 min-w-0 text-left">
+        {busy ? (
+          <p className={`text-sm truncate ${theme.colors.textMain}`}>{progressText(session.progress)}</p>
+        ) : line ? (
+          <>
+            <p className={`text-sm truncate ${theme.colors.textMain}`} lang="pa"><Gurmukhi text={line.gurmukhi} vishraam={false} larivaar={false} /></p>
+            <p className={`text-[11px] truncate ${sure ? theme.colors.textSub : 'text-amber-500'}`}>
+              {session.manual ? 'Chosen by you' : sure ? `${Math.round(session.confidence * 100)}% sure` : `Not sure (${Math.round(session.confidence * 100)}%) · tap to check`}
+              {line.ang ? ` · Ang ${line.ang}` : ''}
+            </p>
+          </>
+        ) : session.status === 'error' ? (
+          <p className="text-sm truncate text-amber-500">{session.error === MIC_DENIED_MESSAGE ? 'Allow microphone to identify' : session.error}</p>
+        ) : (
+          <p className={`text-sm truncate ${theme.colors.textMain}`}>Which shabad is this?<span className={`text-[11px] ${theme.colors.textSub}`}> · tap to identify</span></p>
+        )}
+      </button>
+      <button onClick={onStage} className={`p-1.5 rounded-lg shrink-0 ${theme.colors.textSub}`} aria-label="Show on TV or projector"><MonitorPlay className="w-5 h-5" /></button>
     </div>
   );
 };

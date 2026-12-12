@@ -96,7 +96,12 @@ public class PlaybackService extends MediaLibraryService {
             // Default Media Receiver: SGPC streams are plain MP3 over HTTPS, so any
             // Chromecast / Google TV / Cast-enabled smart TV can play them directly.
             Cast.getSingletonInstance(this).initialize();
-            sessionPlayer = new CastPlayer.Builder(this).setLocalPlayer(exoPlayer).build();
+            // Live kirtan is cast as a small video with the verses drawn on it
+            // (tv/TvStream), which Google's free Default Media Receiver can show.
+            androidx.media3.cast.RemoteCastPlayer remote = new androidx.media3.cast.RemoteCastPlayer.Builder(this)
+                    .setMediaItemConverter(new com.ramanjitsingh.darbarlive.tv.TvMediaItemConverter())
+                    .build();
+            sessionPlayer = new CastPlayer.Builder(this).setLocalPlayer(exoPlayer).setRemotePlayer(remote).build();
         } catch (Throwable t) {
             // Devices without Google Play services: local playback only.
             Log.w(TAG, "Cast unavailable", t);

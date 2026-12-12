@@ -4,4 +4,8 @@
     <string name="title_activity_main">Darbar Sahib Live</string>
     <string name="package_name">com.ramanjitsingh.darbarlive</string>
     <string name="custom_url_scheme">com.ramanjitsingh.darbarlive</string>
+    <!-- Chromecast receiver App ID from the Google Cast SDK Developer Console (receiver
+         URL: docs/cast-receiver/index.html hosted over https). Empty = Google's default
+         receiver, which plays audio but cannot show the verses. -->
+    <string name="cast_receiver_app_id" translatable="false"></string>
 </resources>

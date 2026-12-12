@@ -1,0 +1,2000 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+Speech of the poet. Chaupai
+Protect me O Lord! with Thine own Hands
+all the desires of my heart be fulfilled.
+Let my mind rest under Thy Feet
+Sustain me, considering me Thine own.377.
+Destroy, O Lord! all my enemies and
+protect me with Thine won Hnads.
+May my family live in comfort
+and ease alongwith all my servants and disciples.378.
+Protect me O Lord! with Thine own Hands
+and destroy this day all my enemies
+May all the aspirations be fulfilled
+Let my thirst for Thy Name remain afresh.379.
+I may remember none else except Thee
+And obtain all the required boons from Thee
+Let my servants and disciples cross the world-ocean
+All my enemies be singled out and killed.380.
+Protect me O Lord! with Thine own Hands and
+relieve me form the fear of death
+May Thou ever Bestow Thy favours on my side
+Protect me O Lord! Thou, the Supreme Destroyer.381.
+Protect me, O Protector Lord!
+Most dear, the Protector of the Saints:
+Friend of poor and the Destroyer of the enemies
+Thou art the Master of the fourteen worlds.382.
+In due time Brahma appeared in physical form
+In due time Shiva incarnated
+In due time Vishnu manifested himself
+All this is the play of the Temporal Lord.383.
+The Temporal Lord, who created Shiva, the Yogi
+Who created Brahma, the Master of the Vedas
+The Temporal Lord who fashioned the entire world
+I salute the same Lord.384.
+The Temporal Lord, who created the whole world
+Who created gods, demons and yakshas
+He is the only one form the beginning to the end
+I consider Him only my Guru.385.
+I salute Him, non else, but Him
+Who has created Himself and His subject
+He bestows Divine virtues and happiness on His servants
+He destroys the enemies instantly.386.
+He knows the inner feelings of every heart
+He knows the anguish of both good and bad
+From the ant to the solid elephant
+He casts His Graceful glance on all and feels pleased.387.
+He is painful, when He sees His saints in grief
+He is happy, when His saints are happy.
+He knows the agony of everyone
+He knows the innermost secrets of every heart.388.
+When the Creator projected Himself,
+His creation manifested itself in innumerable forms
+When at any time He withdraws His creation,
+all the physical forms are merged in Him.389.
+All the bodies of living beings created in the world
+speak about Him according to their understanding
+But Thou, O Lord! live quite apart from everything
+this fact is know to the Vedas and the learned.390.
+The Lord is Formless, Sinless and shelterless:
+He is the Primal Power, without Blemish, without Beginning and Unborn
+The fool claims boastfully about the knowledge of His secrets,
+which even the Vedas do not know.391.
+The fool considers Him a stone,
+but the great fool does not know any secret
+He calls Shiva “The Eternal Lord,
+“but he does not know the secret of the Formless Lord.392.
+According to ones won intellect,
+one describes Thee differently
+The limits of Thy creation cannot be known
+and how the world was fashioned in the beginning?393.
+He hath only one unparalleled Form
+He manifests Himself as a poor man or a king at different places
+He created creatures from eggs, wombs and perspiration
+Then He created the vegetable kingdom.394.
+Somewhere He sits joyfully as a king
+Somewhere He contracts Himself as Shiva, the Yogi
+All His creation unfolds wonderful things
+He, the Primal Power, is from the beginning and Self-Existent.395.
+O Lord! keep me now under Thy protection
+Protect my disciples and destroy my enemies
+
+All the villains creations outrage and all the infidels be destroyed in the battlefield.396.
+
+O Supreme Destroyer! those who sought Thy refuge, their enemies met painful death
+
+The persons who fell at Thy Feet, Thou didst remove all their troubles.397.
+
+Those who meditate even on the Supreme Destroyer, the death cannot approach them
+They remain protected at all times
+Their enemies and troubles come to and end instantly.398.
+
+Upon whomsoever Thou dost cast Thy favourable glance, they are absolved of sins instantly
+They have all the worldly and spiritual pleasures in their homes
+None of th enemies can even touch their shadow.399.
+
+He, who remembered Thee even once, Thou didst protect him from the noose of death
+
+Those persons, who repeated Thy Name, they were saved from poverty and attacks of enemies.400.
+
+Bestow thy help own me at all places protect me from the design of my enemies. 401.
+
+Bestow Thy help on me at all places and protect me from the designs of my enemies.401.
+
+The Mother of the world has been kind towards me and I have completed the book this auspicious night
+
+The Lord is the destroyer of all the sins of the body and all the malicious and wicked persons.402.
+
+When Mahakal became kind, He immediately caused me to complete this book
+
+He will obtain the fruit desired by the mind (who will read or listen to this book) and no suffering will occur to him.403.
+ARRIL
+The dumb, who will listen to it, will be blessed with the tongue to speak
+The fool, who will listen to it attentively, will get wisdom
+That person will be absolved of suffering, pain or fear,
+Who will even once recite this Chaupai-prayer.404.
+CHAUPAI
+
+
+
+It was Bikrami Samvat 1753
+This book was competed on the banks of Sutlej on Sunday, the eighth Sudi of the month of Bhadon.
+The Lord is One and his order is True.
+The Lord is One and His Word is True.
+ZAFARNAMAH (The Epistle of Victory)
+The Sacred Utterance of the Tenth Sovereign.
+The Lord is perfect in all faculties.
+He is Immortal and generous. He is the Giver of victuals and Emancipator.1.
+He is the protector and Helper
+He is Compassionate, Giver of food and Enticer.2.
+He is the Sovereign, treasure-house of qualities and Guide
+He is unparalleled and is without Form and Colour.3.
+Without any wealth, falcon, army, property, and authority,
+through His generosity, He provides heavenly enjoyments to one.4.
+He is the Transcendent as well as Immanent
+He is Omnipresent and bestows honours.5.
+He is Holy, Generous and Preserver
+He is Merciful and Provider of victuals.6.
+The Lord is Generous, the Highest of the High
+He, the preserver, is Most Beautiful.7.
+The Lord is Omniscient, the Protector of the lowly
+He, the Friend of the poor, is the Destroyer of the enemies.8.
+He is the Source of all virtues, keeper of Dharma
+He knows everything and is the Source of all Scriptures.9.
+He is the Perfect Being and Treasure of Wisdom
+He, the All-Pervading Lord, is Omniscient.10.
+The Lord of the Universe, Knows all the sciences,
+and breaks the knots of all complications.11.
+He, the Supreme and Most High, Supervises the whole world
+He, the Sovereign of the Universe, is the Source of all Learning.12.
+I have faith in your oaths
+The Lord Himself is the Witness.13.
+I have not an iota of faith in such a person,
+whose officers have relinquished the path of Truth.14.
+Whosoever puts faith on the oath of Quran,
+he is subjected to punishment on the final reckoning.15.
+He, who comes under the shade of the legendary Huma,
+a very brave crow cannot harm him.16.
+He, who takes refuge of the fierce tiger
+The goat, sheep and deer do not go near him.17.
+Even if I had taken an oath on Quarn in concealment,
+I would not have budhed and inch from my place.18.
+How could forty famished persons fight in the battlefield,
+on whom ten lakh soldiers made a sudden attack.19.
+Your army breaking the oath and in great haste
+plunged in the battlefield with arrows and guns.20.
+For this reason, I had to intervene
+and had to come fully armed.21.
+When all other methods fail,
+it is proper to hold the sword in hand.22.
+I have no faith in your oaths on the Quarn,
+otherwise I had nothing to do with this battle.23.
+I do not know that your officers are deceitful,
+otherwise I would not have followed this path.24.
+It is not appropriated to imprison and kill those,
+who put faith on the oaths of Quarn.25.
+The soldiers of your army, clad in black uniforms,
+rushed like flies on my men.26.
+Whosoever from them came near the wall of the fort,
+with one arrow he wos drenched in his won blood.27.
+None dared to come there near the wall
+None faced then the arrows and destruction.28.
+When I saw Nahar Khan in the battlefield,
+he was greeted with one of my arrows.29.
+All those boasters who came near the wall,
+they were dispatched in no time.30.
+Another Afghan, with a bow and arrow
+came in the battlefield like a flood.31.
+He shot arrows heroically,
+sometimes in senses and sometimes in madness.32.
+He made several attacks
+and was drenched with last.33.
+Khwaja Mardud hid himself behind the wall
+He did not enter the field like a brave warrior.34.
+If I had seen his face once,
+one of my arrows would have dispatched him to the abode of death.35.
+Many warriors wounded with arrows and bullets
+died in the battle on both the sides.36.
+The darts were showered so violently,
+that the field became red like popyflowers.37.
+The heads and limbs of the dead were scattered in the field
+like the balls and sticks in the game of Polo.38.
+When the arrows hissed and bows tinkled,
+there was a great hue and cry in the world.39.
+There the spears and lances provided a dreadful sound
+and the warriors lost heir senses.40.
+How could bravery ultimately withstand in the field,
+when only forty were surrounded by innumerable warriors?41.
+When the lamp of the world veiled itself,
+the moon shone in brightness during the night.42.
+He, who puts faith on the oaths of the Quran,
+the Ture Lord gives him the guidance.43.
+There was neither any harm nor injury
+My Lord, the vanquisher of the enemies, brought me to safety.44.
+I did not know that these oath-breakers
+were deceitful and flowers of mammon.45.
+They were neither men of faith, nor true followers of Islam,
+they did not know the Lord not had faith in the prophet.46.
+He, who follows his faith with sincerity,
+he never budges an inch from his oaths.47.
+I have no faith at all in such a person for whom
+the oath of the Quran has no significance.48.
+Even if you swear a hundred times in the name of the Quran,
+I shall not trust you any more.49.
+If you have even a little of faith in God,
+come in the battlefield fully armed.50.
+It is your duty act on these words,
+because for me, these words are like the Orders of God.51.
+If the Holy Prophet had been there himself,
+you would have acted on them with all your heart.52.
+It is your duty and a binding on you
+to do as bidden in writing.53.
+I have received your letter and the message,
+do, whatever is required to be done.54.
+One should act on his words
+The speech and action should correspond.55.
+I agree with the words conveyed by the Qazi,
+but if you promise to come on the right path.56.
+If you want to see the letter containing oaths,
+I can send you the same immediatedly.57.
+If you come yourself in village Kangar,
+we can meet each other.58.
+Do not bring in your mind the danger of coming there
+Because the Brar community acts according to my orders.59.
+We can talk to each other in this way
+Kindly come so that we may have direct talk.60.
+Your saying that I may bring for you a very fine steed of one thousand rupees and
+Get this area as a feoff (jagir) from you, you may keep this thing in your mind.61.
+I am the man of the Sovereign of Sovereign and His slave
+If He permits me, then I shall present myself there.62.
+If He permits me,
+then I shall be present there in person.63.
+If you worship One Lord,
+you will not cause any delay in this work of mine.64.
+You should recognize the Lord,
+so that you may not talk ill or cause injury to anybody.65.
+You are the Sovereign of the world and you sit on the throne,
+but I wonder at your ill acts of injustice.66.
+I wonder at your acts of piety and justice
+I feel sorry at your sovereignty.67.
+I wonder very much regarding your faith
+Anything said against truth brings downfall.68.
+Do not be rash in striking your sword on helpless,
+otherwise the Providence will shed your blood.69.
+Do not be careless, recognize the Lord,
+who is averse to greed and flattery.70.
+He, the Sovereign of Sovereigns, fears none
+He is the Master of the earth and heavens.71.
+He, the True Lord, is the Master of both the worlds
+He is the Creator of all the creatures of the universe.72.
+He is the Presever of all, from ant to elephant
+He gives strength to the helpless and destroys the careless.73.
+The True Lord is known as ‘Prtector of the lowly’
+He is carefree and free from want.74.
+He is Unassailable and Unparalleled
+He shows the path as a Guide.75.
+You are strained by the oath of the Quran,
+therefore, fulfil the promise made by you.76.
+It is appropriate for you to become sane
+and do your task with severity.77.
+What, if you have killed my four sons,
+the hooded cobra still sits coiled up.78.
+What type of bravery it is to extinguish the speak
+of fire and fan the flames.79.
+Listen to this well-said quotation of Firdausi:
+"The hasty action is the work of Satan".80.
+I have also come from the abode of Your Lord,
+who will be the witness on the day of Judgement.81.
+If you prepare yourself for the good action,
+the Lord will give you an apt reward.82.
+If you forget this task of Justice,
+the Lord will forget you.83.
+The righteous has to tread the path of truth and virtue,
+but it is still better to recognize the Lord.84.
+I do not believe that man recognizes the Lord,
+who injures the sentiments of others through his action.85.
+The Ture and Merciful Lord does not love you,
+though you have unaccountable wealth.86.
+Even if you swear a hundred times by the Quran,
+I shall never trust you.87.
+I cannot come to you and am not prepared to tread your path of oaths
+I shall go, wherever my Lord will ask me to go.88.
+You are king of king, O fortunate Aurangzeb
+You are a clever administrator and a good horseman.89.
+With the help of your intelligence and the sword,
+you have become the master of Deg and Tegh.90.
+You are the acme of beauty and wisdom
+You are the chief of chiefs and the king.91.
+You are the acme of beauty and wisdom
+You are the master of the country and its wealth.92.
+You are most generous and a mountain in the battlefield
+You are like angels wielding high splendour.93.
+Though you are the king of kings, O Aurangzeb!
+You are far from righteousness and justice.94.
+I vanquished the vicious hill chiefs,
+they were idol-worshippers and I am idol-breaker.95.
+Look at the time-cycle,
+quite undependable whosoever it pursues, it brings his decline.96.
+Think of the power of the Holy Lord,
+which causes one persons to kill lakhs of people.97.
+If God is friendly, no enemy can do anything
+The generous action proceed from the merciful Lord.98.
+He is the Emancipator and the Guide,
+who causes our tongue to sing His Praises.99.
+In throubled times He withdraws the faculty of sight from the enemies
+He releases without injury the suppressed and the lowly.100.
+He, who is truthful and follows the right path,
+the Merciful Lord is Graceful towards him.101.
+He, who surrenders his mind and body to Him,
+the True Lord is Graceful towards him.102.
+No enemy can ever beguile him,
+on whom the Merciful Lord showers His Graces.103.
+When one man is attacked by lakh,
+the Generous Lord gives him protection.104.
+Just as our hopes lie in your wealth,
+I depend upon the Grace of the Lord.105.
+You are proud of your kingdom and wealth,
+but I take refuge in the Non-Temporal Lord.106.
+Do not be careless about this fact that this saraae (resting place)
+is not the permanent abode.107.
+Look at the time-cycle, which is undependable
+It gives a fatal blow to everthing of this world.108.
+Do not oppose the lowly and helpless
+Do not break the oaths taken on the Quran.109.
+If God is friendly, what the enemy can do?
+Though he may be inimical in many ways.110.
+The enemy may try to give a thousand blows,
+but he cannot harm even one hair (if God is friendly).111.
+Hikayats
+The Lord is One and the Victory is of the True Guru.
+Now listen to the Tale of Raja Daleep,
+Who was sitting besides the Honourable One (the King).(1)
+The King had four sons,
+Who had learned the art of fighting and the Royal Court Etiquettes.(2)
+In the war they were like the crocodiles and excited lions,
+Also they were very proficient horse-riders and adept in the hand-movements.(3)
+The King called all his four sons,
+And offered them to sit on the gilded chairs.(4)
+He, then, asked his prolific ministers,
+‘Who among these four is suitable for kingship?‘(5)
+When the wise minister heard this,
+He raised the flag to answer.(6)
+He spoke thus, ‘you are, yourself righteous and wise,
+‘You are perceiver and possessor of independent reflections.(7)
+‘This, what you have asked, is beyond my faculty.
+‘Me suggesting might cause some friction.(8)
+‘But, My Sovereign, if you insist, I would say,
+‘And present you the reaction (of our council).(9)
+‘Because the one who endows helping hand,
+‘Gets the (godly) help to gain success.(10)
+‘First of all we must test their intelligence,
+‘And then we will set them on trial to judge their work.(11)
+‘One (boy) should be given ten thousand elephants,
+‘And those (elephants) must be intoxicated and tied in heavy chains.(12)
+‘To the second one, we will give one hundred thousand horses,
+‘On whose backs there will be gilded saddles, as charming as the spring-season.(13)
+‘The third one will be given three hundred thousand camels,
+‘Whose backs will be adorned with silver trappings.(14)
+‘To the fourth one, we will give one seed of moong (lentil) and half a seed of gram,
+‘Because that one possesses independent convictions and is endowed with intelligence.‘(15)
+The one (the prince), who was wise, brought them (the seeds) to his home,
+And also acquired one more whole seed of gram.(16)
+It was conceived that he would sow the seed,
+And through that his intelligence could be adjudged.(17)
+He sowed both the seeds in the soil,
+And sought the blessedness of Almighty.(18)
+A period of six months had passed, when,
+With the dawn of new season, the greenery sprouted.(19)
+He kept repeating the process for ten years,
+And increased the produce by looking after them skilfully.(20)
+By repeating the seeding for ten, twenty times,
+He accumulated great many heaps of grains.(21)
+Doing so he amassed a good amount of wealth,
+Which had come through those mounds of cereals.(22)
+Using this (money) he purchased ten thousand elephants,
+Which were as tall as mountains and they walked like the water of river Nile.(23)
+Also he bought five thousand horses,
+Who had gilded saddles and silver trappings.(24)
+Three thousand camels, which he had acquired,
+All of them had bags full of gold and silver at their backs.(25)
+With the monetary strength coming through one seed,
+He inhabited a new city called Delhi.(26)
+And the money coming through the moong seed he flourished the City of Moong,
+Which was extremely admired by his confidants.(27)
+Proceeding as such, a period of twelve years had lapsed.
+And undiminishable amount of wealth was amassed.(28)
+The King was seated on the throne majestically.
+When he (the Minister) walked in and the King of seven continents asked,(29)
+‘Bring and present to me the papers,
+‘Which enumerate what I had endowed to my four sons.‘(30)
+The recording scribe picked up the pen,
+And to reply, (he) raised his flag.(31)
+(The Raja asked,) ‘I had bequeathed them thousands (of rupees),
+‘Examine the deed and open your tongue (to speak).(32)
+‘Read from the paper and narrate,
+‘How much I had given to each of them.‘(33)
+When he (the scribe) heard the command of the King,
+Who had earned the praises and the status same as the gods.(34)
+(King stressed,) ‘Present to me, whatever beneficence I had endowed to,
+‘You, the lights of the world and stars of Yaman.‘(35)
+The first son replied, ‘Most of the elephants were killed in the wars,
+‘And the ones which were saved, I gave them out in charity like you do.‘(36)
+He asked the second son, ‘What have you done with the horses?‘
+(He replied), ‘I have given out some in charity and rest faced the death.‘(37)
+(He) asked the third one to show him his camels.
+‘To whom have you denoted them?‘(38)
+He replied, ‘A number of them died in the wars,
+‘And the remaining I gave in charity.‘(39)
+Then (he) asked the fourth one, ‘Oh, you the gentle one,‘
+‘You, the one deserving royal canopy and the throne,(40)
+‘Where is the gift, which I granted you;
+‘One seed of moong and the half that of gram?‘(41)
+(He replied,) ‘If your command permits, I may present you,
+‘All the elephants, horses and many a camels.‘(42)
+He brought forward ten hundred thousand stupefied elephants,
+Which were adorned with gold and silver trappings.(43)
+He presented ten to twelve thousand horses,
+Adorned with numerous gilded saddles.(44)
+He brought along steel helmets and armours,
+And also gilded animal-blankets, arrows, and expensive swords,(45)
+The camels from Baghdad, which were laden with ornamented clothes,
+Plenty of gold, great number of clothes,(46)
+Ten neelams (precious stones), and many Dinars (coins),
+By looking at them even eyes shuddered.(47)
+Through one seed of moong, he raised a city,
+Which was given the name of Moongi-patam.(48)
+With the other, half of gram-seed, he raised another one,
+And associating with his name, it was called Delhi.(49)
+The King approved this innovation and honoured him,
+From then on gave him the name as Raja Daleep.(50)
+The omens of royalty, which were depicted in him,
+Made him worthy of the throne.(51)
+Such a man deserved gilded canopy, royal stamp and coinage,
+And thousands of honours were sacrificed on to him.(52)
+The (other) three were fools and possessed tarnished minds.
+Their language was rustic and their gait was detestable.(53)
+He (King) displayed his desire, as he (son) was to be given the kingdom,
+He would disclose all his wealth to him (son),(54)
+And he would be a suitable person to sit on the throne,
+On account of his high intellect.(55)
+Then, he (the fourth prince) attained the title of Raja Daleep,
+As the King had endowed him the kingdom.(56)
+The other three were banished from the territory,
+Because neither they were intelligent nor devoid of bad traits.(57)
+He (Daleep) was enthroned on the royal seat,
+And the door of the treasure was opened for him by the key.(58)
+(The King) endowed the kingdom to him, and, himself, became a freeman,
+Adoring the ascetic’s garb, he took his way to the jungle (seclusion).(59)
+(The poet says),
+‘Oh Saki, the bartender, give me the cup full of green (liquid),
+‘Which I may need at the time of struggle,(60)
+‘And give me this so that at the time of assessment,
+‘I may commence the use of my sword.(61)(2)
+
+
+
+
+
+
+
+The Lord is One and the Victory is of the True Guru.
+God is the endower of all wisdom and justice.
+(He) bestows bliss, living and ingenuity.(1)
+(He) is benevolent and helper,
+(He) disintegrates the bondage, and guides our thought.(2)
+Listen now, the Tale of a kind man,
+Who trampled the enemies in the dust.(3)
+He, the King of China, was very shrewd and openhearted.
+He elevated the poor but looked down upon the egoists.(4)
+He was adept in the war and in all the (court) managements.
+In swordsmanship, he was very swift in the movements of his hands.(5)
+His masterly sword and gun actions were much proficient.
+He was second to none in eating and drinking and, both, in his fighting feats and court manners, You would think, ‘Could there be any one like him?’(6)
+He was so much proficient in throwing the arrows and shooting the gun,
+That you would reflect, he was trained in his mother’s abdomen.(7)
+He had abundance of wealth.
+He ruled over many counties through Karim, the Bountiful.(8)
+(Abruptly) his kingdom was terminated.
+And all his Ministers came and positioned themselves around him.(9)
+(They asked), ‘Who could we endow the kingdom after you?
+‘And on whose head the crown be replaced and royal canopy entrusted?(10)
+‘Whom should we get out of his house?
+‘And who should be delegated the power to rule?’(11)
+When the King regained the cognisance, opened his both the eyes,
+And uttered the words as per his protocol,(12)
+‘The one who has no feet, no hands, no eyes and no tongue,
+‘Neither shows cleverness, nor zeal, and possesses no fear.(13)
+‘He has no anxiety, no wit, no lame excuses and no laziness.
+‘Neither he can smell and see, nor can hear from both the ears.(14)
+‘One who has such eight traits,
+‘Enthrone him to run the righteous kingdom.’(15)
+The wise man of the time was surprised to hear this.
+To clarify he determined to ask again.(16)
+He came in the court, pondered over thoroughly,
+And tried to comprehend the (King’s) preposition.(17)
+Walking left and right and moving around,
+Suddenly, he brought the words out like the arrows from the bow.(18)
+‘O, King! You are (man of) unconstrained thinking.
+‘I am surprised at whatever you have remarked.(19)
+‘If there is any worldly assignment of such magnitude,
+‘It is sin to leave that to the world to handle (itself).(20)
+‘Oh, the King of the earth and the seas!
+‘How do you call these eight drawbacks as the virtues?(21)
+‘Neither you have ever shown your back in the fight, nor abused any body.
+‘You have never even pointed a finger at (the enemies) writ.(22)
+‘Neither you have afflicted the friends, nor the enemies, to enjoy the comforts.
+‘You never disappointed the seekers, nor let enemy unthrashed.(23)
+‘You never let a scribe to write the vices,
+‘And have always given prominence to the truth.(24)
+‘You have never given a cause to your teacher to admonish you,
+‘Why have you forgotten your good deeds?(25)
+‘Be in your faculty. How can a person dispute
+the virtues associated with your name?(26)
+‘Neither you have given disdainful looks to any woman,
+‘Nor you have thought bad of any person’s work.(27)
+‘You have not objected to the improper act of any man.
+‘You have been always referring to the God, Almighty, in gratitude.’(28)
+(The King Replied) ‘Look consciously, the one who is blind,
+‘(He) is keeping his vision restrained from other’s vices.(29)
+‘(The lame) has no feet to step into bad deeds, and, in the war,
+he does not turn back like thousand others.(30)
+‘Neither he goes to commit theft to cause distress to dissimilar,
+‘Nor he goes out to take alcohol, nor does he execute cheating.(31)
+‘(The mute) does not spell out bad words,
+‘And does not desire to use ill-inflicting words.(32)
+‘(He) does not interfere into other people affairs,
+‘It is true, when one has impaired (hands),(33)
+‘(He) does not handle the stolen goods,
+‘Because he cannot stretch his hands to grab other person’s belongings.(34)
+‘(He) does not wish to touch other people’s effects,
+‘He does not bother his subject and the poor are not trodden.(35)
+‘Neither he mishandles other person’s woman,
+‘Nor he infringes with the independence of his subject.(36)
+‘He does not defile his hands by accepting bribes.
+‘Rather he raises them to put to dust the foes of the king.(37)
+‘In the jungle he does not give chance to the enemy,
+‘By throwing arrows and brandishing the sword.(38)
+‘During the action he do not let the horses rest,
+‘And does not let the enemy enter the country.(39)
+‘The one who exists having no hands, is unblemished,
+‘Because he cannot not indulge in the bad deeds.(40)
+‘The one who does not use one’s tongue (negatively),
+‘That tongue-less gets fame in the world.(41)
+‘One who does not listen to the back-biting talks,
+‘He is like a deaf-mute.(42)
+‘The one who does not think the ill of any body even in adversity,
+‘(He is) considered as worthy as your king.(43)
+‘One who is not receptive to hear against any body,
+‘He is without an ego and is of good nature.(44)
+‘Except God, one who does not fear any body,
+‘He treads upon the enemy eliminating him in the dust.(45)
+‘He remains alert through out the battle,
+‘And uses hands and feet to throw arrows and shoots guns.(46)
+‘To do the justice, he always girds up his lions,
+‘And remains meek in the company of the meek.(47)
+‘Neither he depicts any hesitation during the war,
+‘Nor he gets scared while facing gigantic enemies.(48)
+‘If there has been such a dauntless person,
+‘Who remains prepared for war remaining domesticated,(49)
+‘And his operations are approved by people,
+‘He is revered as the saviour king.’(50)
+Thus he had spoken to the wise minister,
+Who was intelligent enough to acquiesce to these exhortations.(51)
+(Minister:) ‘Adopt a person, who manifests wisdom,
+‘Let him rule the earth by occupying the throne and crown.(52)
+‘Endow him the throne and power to rule,
+‘Provided he has the ability to recognise the public.’(53)
+All the four sons were amazed to hear all this.
+Who will pick the ball now? They pondered.(54)
+One, whose intelligence supports him,
+And whose desires are fulfilled.(55)
+
+
+(The poet says), “Oh! Saki, bring me the cup full of eyes-exhilarator,
+Which restores the youthful vigour in a hundred year old.(57)
+The Lord is One and the Victory is of the True Guru.
+The Provider of Living is benevolent,
+He is kind and leads kindly-light.(1)
+He is heartening, creates intelligence and renders justice.
+Makes us believer and, with subsistence, facilitates our existence.(2)
+Now listen to the Tale of a kind lady,
+Who was like a cypress tree standing on the bank of a rivulet in the garden.(3)
+Her father ruled over a kingdom in the north.
+He was sweet spoken and possessed kind nature.(4)
+They all came to bathe in the (river) Ganga.
+Like an arrow out of a bow, they were very swift.(5)
+He (King) thought about her betrothal,
+‘If she revelled some one, I will bequeath her to him.’(6)
+He pronounced, ‘O, my kind daughter,
+‘If you fancy some one, let me know.‘(7)
+She was conferred a higher status,
+So that she looked like the moon shining on Yaman.(8)
+The musical drums (instruments) were unveiled,
+And the king awaited to hear her reply in consent.(9)
+Because there had come many kings and kins of kings,
+Who were quite adept in the strategies of war.(10)
+(King asked), ‘If there is any one of your liking,
+‘He will become as my son-in-law.‘(11)
+She encountered many princes,
+But, on account of their feats, she did not like any.(12)
+At last came the one called Subhat Singh,
+Whom she preferred as he roared like a crocodile.(13)
+All the handsome princes were called forward,
+And asked to take their seats around the court.(14)
+(The king asked), ‘Oh, my kind daughter,
+‘Do you like any one of them, the discoveries of mine.‘(15)
+The person with Juneau (priest with sacred thread of Hindus) was sent forward,
+To speak to those princes from the north.(16)
+But the girl, whose name was addressed as Bachtramati,
+And was like sun on the earth and moon in the sky,(17)
+Spoke, ‘None from them suits my eyes.‘
+(King) ‘Then, you the gifted one, judge the ones from (the other side).(18)
+‘Those ones with delicate features, look at them again.’
+But there was none of her heart’s liking.(19)
+The selection of would-be husband was abandoned,
+And the organisers departed closing the doors.(20)
+The next day came, the King with golden shield,
+Which was shinning like the pearls.(21)
+On the second day the princes were invited again,
+And they adorned the court in a different order.(22)
+‘Oh, my cherished one, look at those faces,
+‘Whom so ever you like, you will be wedded to.‘(23)
+‘In the courtyard, she entered the enclosure,
+which was bedecked like a flower-vase.(24)
+She strolled through the numerous princes,
+Like a red rose surmounts during the spring.(25)
+She captured the hearts of many princes so much,
+That a number of them fell flat on the ground.(26)
+They were taunted, ‘This one, the lady, who is present here,
+‘Is the daughter of the King of the North.(27)
+‘Bachtramati is such a daughter,
+‘Who shines in the sky like a fairy.(28)
+‘She has come for the selection of her would-be husband,
+‘Even the gods praise her because her body is as pretty as godesses.29)
+‘That one, whose luck would be sympathetic to him,
+‘Could only secure this moonlit night beauty.’(30)
+But she selected the prince called Subhat Singh,
+Who was gentle in nature and was an enlightened man.(31)
+He was sent a knowledgeable Counsellor,
+(Who pleaded,) ‘Oh you the brilliant one,(32)
+‘Here is she, who is delicate like the leaf of a flower,
+‘She is suitable for you and you accept her (as your wife).(33)
+(He replied,) ‘There, I already have a wife,
+‘Whose eyes are as beautiful as the ones of a she-deer.(34)
+‘Consequently, I cannot accept her,
+‘As I am under command and oath of Quran and Rasool.‘(35)
+When her ears discerned such talks,
+Then, that delicate damsel, flew into rage.(36)
+(She announced,) ‘Who-so-ever wins in the war,
+‘Will take me and become the ruler of her kingdom.‘(37)
+She started to prepare for the war immediately,
+And put the steel armour on her body.(38)
+She occupied a chariot, which was like the full moon.
+She girded a sword and picked up effective arrows.(39)
+She entered the battlefield like a roaring lion,
+As she was lion hearted, the killer of lions and of great courage.(40)
+With steel armours on her body, she fought valiantly,
+She tried to win with the help of arrows and guns.(41)
+In the rain storm of arrows,
+Most of the soldiers were killed.(42)
+The intensity of arrows and guns was so great,
+That most of the men were annihilated.(43)
+A Raja called Gaj Singh came into the battlefield,
+As swiftly as an arrow from the bow or a shot from the gun.(44)
+He came in like an inebriated giant,
+He was like an elephant, and had a knobbed-head club in his hand.(45)
+She shot only one arrow towards that gentleman,
+And Gaj Singh fell down from his horse.(46)
+Another Raja, Ran Singh, full of wrath came forward,
+And flew like a moth approaching the naked light (to burn).(47)
+But when the lion-hearted brandished the sword,
+Ran Singh fell flat like a cypress tree in the garden.(48)
+There was one Raja of Amber and the other of Jodhpur,
+The woman with body radiating like pearls came forward,(49)
+When they hit her shield with great force,
+The fire sparks flashed out gleaming like gems.(50)
+Then the ruler of Boondi, with great vigour and force, came forward,
+Like a lion proceeds to pounce upon the deer.(51)
+But she hit an arrow right throw his eyes,
+And he fell down like a branch from the tree.(52)
+The fourth Ruler, Jai Singh, jumped into the battlefield,
+As, internally with rage, he was behaving like the Caucasian Mountain,(53)
+And this fourth one faced the same end.
+After Jai Singh, no body took courage to come forward.(54)
+Then came a European and the one belonging to Pland (Poland),

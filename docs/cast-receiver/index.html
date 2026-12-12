@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="pa">
+<head>
+<meta charset="utf-8">
+<title>Darbar Sahib Live · Gurbani</title>
+<!--
+  Chromecast receiver for Darbar Sahib Live.
+  Plays the kirtan audio (the app loads it like any Cast media) and shows the
+  line being sung. The phone sends each line on the namespace below; changing
+  the line never touches the audio.
+  Host this file over https (e.g. GitHub Pages) and register its URL in the
+  Google Cast SDK Developer Console to get the receiver App ID.
+-->
+<script src="https://www.gstatic.com/cast/sdk/libs/caf_receiver/v3/cast_receiver_framework.js"></script>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+Gurmukhi:wght@500;700&family=Inter:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg:#000; --accent:#FBBF24; --scale:1; }
+  html,body { margin:0; height:100%; background:var(--bg); color:#F5F5F4; overflow:hidden; cursor:none;
+    font-family:'Inter',system-ui,sans-serif; transition:background .8s; }
+  cast-media-player { display:none; }          /* audio only: we draw our own screen */
+  #stage { position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding:6vh 7vw 12vh; box-sizing:border-box; text-align:center; gap:3.2vh; }
+  .fade { transition:opacity .45s ease, transform .45s ease; }
+  .out { opacity:0; transform:translateY(1.2vh); }
+  #gm { font-family:'Noto Sans Gurmukhi',sans-serif; font-weight:700; line-height:1.35;
+    font-size:calc(7.4vh * var(--scale)); max-width:86vw; text-wrap:balance; }
+  #gm.idle { font-size:calc(20vh * var(--scale)); color:var(--accent); font-weight:500; }
+  #tr { font-size:calc(3.6vh * var(--scale)); color:#A8A29E; letter-spacing:.01em; max-width:80vw; }
+  #en { font-size:calc(3.9vh * var(--scale)); color:#E7E5E4; max-width:78vw; line-height:1.4; text-wrap:balance; }
+  #pa { font-family:'Noto Sans Gurmukhi',sans-serif; font-size:calc(3.5vh * var(--scale)); color:#D6D3D1; max-width:78vw; line-height:1.5; }
+  #nx { font-family:'Noto Sans Gurmukhi',sans-serif; font-size:calc(3.2vh * var(--scale)); color:#78716C; margin-top:2vh; }
+  #nx:not(:empty)::before { content:'▸ '; color:#57534E; }
+  #foot { position:absolute; left:0; right:0; bottom:4.5vh; display:flex; justify-content:space-between; padding:0 5vw;
+    font-size:2.3vh; color:#78716C; letter-spacing:.04em; }
+  #foot b { color:var(--accent); font-weight:500; }
+  .w { white-space:nowrap; }
+  .heavy { color:var(--heavy, #F59E0B); } .light { color:var(--light, #34D399); }
+  :empty { display:none; }
+</style>
+</head>
+<body>
+<cast-media-player></cast-media-player>
+<div id="stage" class="fade">
+  <div id="gm" class="idle">ੴ</div>
+  <div id="tr"></div>
+  <div id="en"></div>
+  <div id="pa"></div>
+  <div id="nx">ਸ੍ਰੀ ਹਰਿਮੰਦਰ ਸਾਹਿਬ</div>
+</div>
+<div id="foot"><span id="src"></span><span id="ragi"></span></div>
+<script>
+const NS = 'urn:x-cast:com.ramanjitsingh.darbarlive.gurbani';
+const $ = (id) => document.getElementById(id);
+const esc = (s) => String(s ?? '').replace(/[&<>"]/g, (c) => ({ '&':'&amp;', '<':'&lt;', '>':'&gt;', '"':'&quot;' }[c]));
+let lastKey = '';
+
+function render(p) {
+  const root = document.documentElement.style;
+  if (p.background) root.setProperty('--bg', p.background);
+  if (p.accent) root.setProperty('--accent', p.accent);
+  root.setProperty('--scale', p.fontScale || 1);
+  if (p.heavyPause) root.setProperty('--heavy', p.heavyPause);
+  if (p.lightPause) root.setProperty('--light', p.lightPause);
+
+  let gm;
+  if (p.mode === 'shabad' && Array.isArray(p.words)) {
+    const sep = p.larivaar ? '' : ' ';
+    gm = p.words.map((w) => {
+      const cls = w.pause === 'heavy' && p.heavyPause ? 'heavy' : w.pause === 'light' && p.lightPause ? 'light' : '';
+      return `<span class="w ${cls}">${esc(w.text)}</span>`;
+    }).join(sep);
+  } else gm = esc(p.gurmukhi || 'ੴ');
+
+  const key = gm + '|' + p.en;
+  const apply = () => {
+    $('gm').innerHTML = gm;
+    $('gm').classList.toggle('idle', p.mode !== 'shabad');
+    $('tr').textContent = p.translit || '';
+    $('en').textContent = p.en || '';
+    $('pa').textContent = p.pa || '';
+    $('nx').textContent = p.next || '';
+    $('src').textContent = p.footer || '';
+    $('ragi').innerHTML = p.ragi ? `<b>●</b> ${esc(p.ragi)}` : '';
+  };
+  if (key === lastKey) { apply(); return; }       // only settings changed: no fade
+  lastKey = key;
+  const st = $('stage');
+  st.classList.add('out');
+  setTimeout(() => { apply(); st.classList.remove('out'); }, 450);
+}
+
+const ctx = cast.framework.CastReceiverContext.getInstance();
+ctx.addCustomMessageListener(NS, (e) => {
+  try { render(typeof e.data === 'string' ? JSON.parse(e.data) : e.data); } catch (_) {}
+});
+const opts = new cast.framework.CastReceiverOptions();
+opts.disableIdleTimeout = true;                    // keep the verses up between shabads
+opts.customNamespaces = { [NS]: cast.framework.system.MessageType.JSON };
+ctx.start(opts);
+</script>
+</body>
+</html>
