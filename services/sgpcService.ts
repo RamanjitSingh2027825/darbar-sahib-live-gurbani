@@ -1,5 +1,4 @@
 import { Capacitor, CapacitorHttp } from '@capacitor/core';
-import kirtanData from '../data/Kirtan Classification - classified_ragi_duties.csv?raw';
 
 const isWeb = Capacitor.getPlatform() === 'web';
 const BASE_DOMAIN = isWeb ? '/api/sgpc' : 'https://sgpc.net';
@@ -122,9 +121,12 @@ interface CsvRow {
 
 let cachedCsvData: CsvRow[] | null = null;
 
-const parseCsvData = (): CsvRow[] => {
+// The CSV is ~8 MB, so it is code-split and only loaded when the Classification tab
+// is opened (it used to be parsed on every app start, which stalled low-end phones).
+const parseCsvData = async (): Promise<CsvRow[]> => {
   if (cachedCsvData) return cachedCsvData;
 
+  const { default: kirtanData } = await import('../data/Kirtan Classification - classified_ragi_duties.csv?raw');
   const lines = kirtanData.split('\n');
   const headers = lines[0].split(',').map(h => h.trim());
   const data: CsvRow[] = [];
@@ -176,8 +178,8 @@ const parseCsvData = (): CsvRow[] => {
   return data;
 };
 
-const fetchClassifications = (url: string): DirectoryEntry[] => {
-  const data = parseCsvData();
+const fetchClassifications = async (url: string): Promise<DirectoryEntry[]> => {
+  const data = await parseCsvData();
   const prefix = CLASSIFICATION_BASE;
 
   // 1. ROOT: List Duty Types
@@ -262,4 +264,11 @@ export const fetchDirectory = async (url: string): Promise<DirectoryEntry[]> => 
     console.error("SGPC Scrape Error:", error);
     return [];
   }
+};
+/** Finds the SGPC MP3 URL for a track title (used to repair old liked items). */
+export const findTrackUrlByTitle = async (title: string): Promise<string | null> => {
+  const data = await parseCsvData();
+  const want = title.trim().toLowerCase().replace(/\.mp3$/, '');
+  const hit = data.find((d) => d.name.trim().toLowerCase().replace(/\.mp3$/, '') === want);
+  return hit ? hit.url : null;
 };
