@@ -1,17 +1,14 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { X, Search, Mic, Radio, MonitorPlay, ChevronLeft, Loader2, AlertCircle, Sparkles, BookOpen } from 'lucide-react';
+import { X, Search, MonitorPlay, ChevronLeft, Loader2, BookOpen } from 'lucide-react';
 import { useTheme } from '../contexts/ThemeContext';
 import { useSettings } from '../services/settings';
 import { Corpus, SearchHit, detectSearchMode, loadCorpus, search, shabadInfo, transliterate } from '../services/gurbani';
-import { identifyOnce, selectShabad, stopFollowing, useShabadSession, setCurrentLine, isConfident } from '../services/shabadSession';
-import { ENGINE_INFO, MIC_DENIED_MESSAGE, openAppSettings } from '../services/recognition';
+import { selectShabad, useShabadSession, setCurrentLine } from '../services/shabadSession';
 import { GurbaniLineView, Gurmukhi } from './GurbaniText';
 
 interface Props {
   onClose: () => void;
   onOpenStage: () => void;
-  /** Live stream URL when the live kirtan is playing. */
-  liveUrl?: string;
 }
 
 const MODE_HINT: Record<string, string> = {
@@ -20,19 +17,7 @@ const MODE_HINT: Record<string, string> = {
   ang: 'Ang',
 };
 
-export const progressText = (p?: { phase: string; seconds?: number; total?: number; detail?: string; window?: number }) => {
-  if (!p) return '';
-  const win = p.window && p.window > 1 ? ` · try ${p.window}` : '';
-  switch (p.phase) {
-    case 'listening': return `Listening${p.detail ? ` ${p.detail}` : ''} ${p.seconds ?? 0}/${p.total ?? 15}s${win}`;
-    case 'transcribing': return `Understanding the words${win}`;
-    case 'matching': return 'Finding the shabad';
-    case 'downloading-model': return `Downloading speech model ${p.detail ?? ''}`;
-    default: return p.detail || 'Preparing';
-  }
-};
-
-const GurbaniPanel: React.FC<Props> = ({ onClose, onOpenStage, liveUrl }) => {
+const GurbaniPanel: React.FC<Props> = ({ onClose, onOpenStage }) => {
   const { theme } = useTheme();
   const [settings] = useSettings();
   const session = useShabadSession();
@@ -47,19 +32,9 @@ const GurbaniPanel: React.FC<Props> = ({ onClose, onOpenStage, liveUrl }) => {
   const hits: SearchHit[] = useMemo(() => (corpus && query.trim() ? search(corpus, query) : []), [corpus, query]);
   const mode = detectSearchMode(query);
 
-  // Jump to the shabad view whenever recognition finds something.
-  useEffect(() => { if (session.shabad && session.status !== 'identifying') setView('shabad'); }, [session.shabad?.index, session.status]);
   useEffect(() => { activeRef.current?.scrollIntoView({ block: 'center', behavior: 'smooth' }); }, [session.current, view]);
 
-  const source = settings.recognitionSource === 'live' && liveUrl ? 'live' : 'mic';
-  const busy = session.status === 'identifying';
-  const identify = () => {
-    if (busy) { stopFollowing(); return; }
-    identifyOnce({ source, streamUrl: liveUrl });
-  };
-
   const panel = `border ${theme.colors.cardBg} ${theme.colors.cardBorder}`;
-  const confident = isConfident(session);
 
   return (
     <div className={`absolute inset-0 z-50 flex flex-col animate-in fade-in ${theme.colors.appBg} ${theme.colors.textMain}`}>
@@ -91,20 +66,6 @@ const GurbaniPanel: React.FC<Props> = ({ onClose, onOpenStage, liveUrl }) => {
               />
               {query && <span className={`text-[10px] uppercase tracking-wider ${theme.colors.textSub}`}>{MODE_HINT[mode]}</span>}
             </div>
-            <button onClick={identify} className={`w-full flex items-center gap-3 rounded-xl px-3 py-3 text-left ${panel}`}>
-              <span className={`w-9 h-9 rounded-full flex items-center justify-center shrink-0 ${busy ? 'bg-red-500 text-white animate-pulse' : `${theme.colors.accentBg} text-white`}`}>
-                {busy ? <Loader2 className="w-4 h-4 animate-spin" /> : source === 'live' ? <Radio className="w-4 h-4" /> : <Mic className="w-4 h-4" />}
-              </span>
-              <span className="flex-1 min-w-0">
-                <span className="block text-sm font-semibold">
-                  {busy ? progressText(session.progress) : source === 'live' ? 'Which shabad is playing?' : 'Recite a line to find it'}
-                </span>
-                <span className={`block text-[11px] truncate ${theme.colors.textSub}`}>
-                  {busy ? 'Tap to stop' : `${ENGINE_INFO[settings.recognitionEngine].label} · ${settings.listenSeconds}s`}
-                  {!busy && settings.recognitionSource === 'live' && !liveUrl ? ' · play Live to use the stream' : ''}
-                </span>
-              </span>
-            </button>
           </div>
         )}
       </div>
@@ -113,22 +74,9 @@ const GurbaniPanel: React.FC<Props> = ({ onClose, onOpenStage, liveUrl }) => {
         {loadError && <p className="p-4 text-sm text-red-400">Could not load Gurbani: {loadError}</p>}
         {!corpus && !loadError && <p className={`p-6 text-sm flex items-center gap-2 ${theme.colors.textSub}`}><Loader2 className="w-4 h-4 animate-spin" /> Loading Gurbani…</p>}
 
-        {session.status === 'error' && session.error && view === 'search' && (
-          <div className="m-4 p-3 rounded-xl border border-red-500/30 bg-red-500/10 text-sm flex gap-2">
-            <AlertCircle className="w-4 h-4 text-red-400 shrink-0 mt-0.5" />
-            <div>
-              <p>{session.error}</p>
-              {session.error === MIC_DENIED_MESSAGE && (
-                <button onClick={() => openAppSettings()} className="mt-2 px-3 py-1.5 rounded-lg bg-red-500/20 text-xs font-semibold">Open app settings</button>
-              )}
-              {session.heard && <p className={`mt-1 text-xs ${theme.colors.textSub}`}>Heard: “{session.heard}”</p>}
-            </div>
-          </div>
-        )}
-
         {view === 'search' && corpus && (
           <div className="p-3 space-y-2">
-            {!query && !session.candidates.length && (
+            {!query && (
               <div className={`p-4 rounded-xl text-sm space-y-2 ${panel}`}>
                 <p className="font-semibold">Search Gurbani</p>
                 <ul className={`text-xs space-y-1 ${theme.colors.textSub}`}>
@@ -137,17 +85,6 @@ const GurbaniPanel: React.FC<Props> = ({ onClose, onOpenStage, liveUrl }) => {
                   <li>Ang number: <b>673</b></li>
                 </ul>
                 <p className={`text-[10px] pt-1 ${theme.colors.textSub}`}>{corpus.meta.credit}</p>
-              </div>
-            )}
-            {session.candidates.length > 0 && !query && (
-              <div className="space-y-2">
-                <p className={`text-xs px-1 flex items-center gap-1 ${theme.colors.textSub}`}><Sparkles className="w-3 h-3" /> Not sure yet. Is it one of these?</p>
-                {session.candidates.map((c) => (
-                  <button key={c.shabad.index} onClick={() => { selectShabad(c.shabad.index); setView('shabad'); }} className={`w-full text-left p-3 rounded-xl ${panel}`}>
-                    <p className="text-base" lang="pa"><Gurmukhi text={c.firstLine} vishraam={false} larivaar={false} /></p>
-                    <p className={`text-[11px] mt-1 ${theme.colors.textSub}`}>{Math.round(c.confidence * 100)}% · {c.shabad.sourceName}</p>
-                  </button>
-                ))}
               </div>
             )}
             {hits.map((h) => {
@@ -174,7 +111,6 @@ const GurbaniPanel: React.FC<Props> = ({ onClose, onOpenStage, liveUrl }) => {
               {session.lines[0]?.ang ? <span>· Ang {session.lines[0].ang}</span> : null}
               {session.shabad.section ? <span>· {session.shabad.section}</span> : null}
               {session.shabad.author ? <span>· {session.shabad.author}</span> : null}
-              {!session.manual && <span className={confident ? 'text-emerald-400' : 'text-amber-400'}>· {Math.round(session.confidence * 100)}% sure</span>}
             </div>
             {session.lines.map((l, i) => (
               <div key={l.index} ref={i === session.current ? activeRef : undefined}>

@@ -33,19 +33,18 @@ import java.util.concurrent.TimeUnit;
 
 /**
  * Free "verses on Chromecast": the phone turns the Gurbani stage plus the live
- * kirtan into a small HLS video stream and serves it on the local Wi-Fi.
+ * kirtan into one endless MP4 video (fragmented) served on the local Wi-Fi.
  * Google's Default Media Receiver plays it like any live video, so no paid
  * custom receiver is needed. Verse changes are just new frames: the audio on
  * the TV is never reloaded.
  *
  * Starts when the live stream is cast, stops by itself once the TV stops
- * asking for segments.
+ * watching.
  */
 public final class TvStream {
     private static final String TAG = "TvStream";
-    private static final int FPS = 15, SEG_US = 2_000_000, KEEP = 10, LIST = 6;
+    private static final int FPS = 15, KEEP = 30;
     private static final int RATE = 44100, CH = 2;
-    private static final long PTS_OFFSET_90K = 90000L * 2;
 
     private static TvStream instance;
     private static final TvFrameRenderer renderer = new TvFrameRenderer();
@@ -71,17 +70,24 @@ public final class TvStream {
     private ServerSocket server;
     private MediaCodec venc, aenc;
     private Surface vsurf;
-    private final TsMuxer mux = new TsMuxer();
-    private ByteArrayOutputStream seg;
-    private long segStartUs = -1, segSeq = 0;
-    private final ArrayDeque<Segment> segments = new ArrayDeque<>();
+    /** Guards everything below; fragment waiters wait on it. */
+    private final Object mux = new Object();
     private byte[] avcConfig;
+    private byte[] initSegment;
+    private final java.util.List<Fmp4.Sample> pendingVideo = new java.util.ArrayList<>();
+    private final java.util.List<Fmp4.Sample> pendingAudio = new java.util.ArrayList<>();
+    private int fragSeq = 0;
+    private final ArrayDeque<Fragment> fragments = new ArrayDeque<>();
     private final BlockingQueue<short[]> pcm = new ArrayBlockingQueue<>(64);
+    /** AudioSpecificConfig for AAC-LC 44.1 kHz stereo. */
+    private static final byte[] ASC = { 0x12, 0x10 };
 
-    private static final class Segment {
-        final long seq; final byte[] data; final double dur;
-        Segment(long seq, byte[] data, double dur) { this.seq = seq; this.data = data; this.dur = dur; }
+    private static final class Fragment {
+        final int seq; final byte[] data; final boolean key;
+        Fragment(int seq, byte[] data, boolean key) { this.seq = seq; this.data = data; this.key = key; }
     }
+    /** Send what we have every ~0.2 s: a verse change leaves the phone almost at once. */
+    private static final long FRAG_90K = Fmp4.VTS / 5;
 
     /** Starts (or keeps) the stream for this kirtan URL. Returns the playlist URL, or null. */
     public synchronized String start(String sourceUrl) {
@@ -96,7 +102,7 @@ public final class TvStream {
             }
             if (server == null) return null;
             source = sourceUrl;
-            url = "http://" + ip + ":" + server.getLocalPort() + "/live.m3u8";
+            url = "http://" + ip + ":" + server.getLocalPort() + "/live.mp4";
             running = true;
             final int g = ++gen;
             lastRequest = System.currentTimeMillis() + 60_000;   // grace period while the TV connects
@@ -122,7 +128,7 @@ public final class TvStream {
         try { if (server != null) server.close(); } catch (IOException ignored) {}
         server = null;
         pcm.clear();
-        synchronized (mux) { segments.clear(); seg = null; segStartUs = -1; }
+        synchronized (mux) { fragments.clear(); pendingVideo.clear(); pendingAudio.clear(); initSegment = null; avcConfig = null; mux.notifyAll(); }
         // Codecs are released by their own threads when they see running == false.
         source = null;
         Log.i(TAG, "stopped");
@@ -137,6 +143,9 @@ public final class TvStream {
         f.setInteger(MediaFormat.KEY_BIT_RATE, 1_200_000);
         f.setInteger(MediaFormat.KEY_FRAME_RATE, FPS);
         f.setInteger(MediaFormat.KEY_I_FRAME_INTERVAL, 1);
+        // A still screen would otherwise produce almost no frames, delaying keyframes
+        // (and so every verse change). Repeat the last frame at the full frame rate.
+        f.setLong(MediaFormat.KEY_REPEAT_PREVIOUS_FRAME_AFTER, 1_000_000L / FPS);
         venc = MediaCodec.createEncoderByType(MediaFormat.MIMETYPE_VIDEO_AVC);
         venc.configure(f, null, null, MediaCodec.CONFIGURE_FLAG_ENCODE);
         vsurf = venc.createInputSurface();
@@ -147,7 +156,11 @@ public final class TvStream {
             long frame = 0;
             while (alive(g)) {
                 try {
-                    if (frame % FPS == 0) {   // a keyframe every second keeps segments ~2 s
+                    boolean lineChanged = renderer.changed;
+                    if (lineChanged) renderer.changed = false;
+                    // Keyframe at every verse change (new fragment goes out at once) and
+                    // every half second otherwise (short fragments keep the TV near live).
+                    if (lineChanged || frame % (FPS / 2) == 0) {
                         android.os.Bundle p = new android.os.Bundle();
                         p.putInt(MediaCodec.PARAMETER_KEY_REQUEST_SYNC_FRAME, 0);
                         try { enc.setParameters(p); } catch (Exception ignored) {}
@@ -240,10 +253,9 @@ public final class TvStream {
                 boolean config = (info.flags & MediaCodec.BUFFER_FLAG_CODEC_CONFIG) != 0;
                 if (!config && info.size > 0) {
                     ByteBuffer b = enc.getOutputBuffer(i);
-                    byte[] out = new byte[info.size + 7];
-                    System.arraycopy(TsMuxer.adts(info.size, RATE, CH), 0, out, 0, 7);
-                    if (b != null) { b.position(info.offset); b.get(out, 7, info.size); }
-                    onAudio(out, frames * 1024L * 1_000_000L / RATE, g);
+                    byte[] out = new byte[info.size];
+                    if (b != null) { b.position(info.offset); b.get(out, 0, info.size); }
+                    onAudio(out, frames * 1024L, g);
                     frames++;
                 }
                 enc.releaseOutputBuffer(i, false);
@@ -497,53 +509,83 @@ public final class TvStream {
     private void onVideo(byte[] au, long ptsUs, boolean key, int g) {
         synchronized (mux) {
             if (!alive(g)) return;
-            if (key && (seg == null || ptsUs - segStartUs >= SEG_US)) {
-                if (seg != null) {
-                    segments.addLast(new Segment(segSeq++, seg.toByteArray(), (ptsUs - segStartUs) / 1e6));
-                    while (segments.size() > KEEP) segments.removeFirst();
-                    mux.notifyAll();
+            if (initSegment == null) {
+                if (!key || avcConfig == null) return;
+                byte[] sps = null, pps = null;
+                for (byte[] n : Fmp4.nals(avcConfig)) {
+                    if (n.length == 0) continue;
+                    if ((n[0] & 0x1F) == 7) sps = n; else if ((n[0] & 0x1F) == 8) pps = n;
                 }
-                seg = new ByteArrayOutputStream(512 * 1024);
-                segStartUs = ptsUs;
-                mux.setOutput(seg);
-                mux.writeTables();
+                if (sps == null || pps == null) return;
+                initSegment = Fmp4.init(sps, pps, TvFrameRenderer.W, TvFrameRenderer.H, RATE, CH, ASC);
             }
-            if (seg == null) return;
-            mux.writeVideo(au, ptsUs * 9 / 100 + PTS_OFFSET_90K, key);
+            long t = ptsUs * Fmp4.VTS / 1_000_000L;
+            // Close a fragment at every keyframe and otherwise every ~0.2 s. Fragments need
+            // not start with a keyframe; only a TV joining does (see streamTo).
+            if (!pendingVideo.isEmpty() && (key || t - pendingVideo.get(0).time >= FRAG_90K)) {
+                byte[] frag = Fmp4.fragment(++fragSeq, pendingVideo, t, pendingAudio, 1024);
+                fragments.addLast(new Fragment(fragSeq, frag, pendingVideo.get(0).key));
+                while (fragments.size() > KEEP) fragments.removeFirst();
+                pendingVideo.clear();
+                pendingAudio.clear();
+                mux.notifyAll();
+            }
+            if (pendingVideo.isEmpty() && !key) return;
+            pendingVideo.add(new Fmp4.Sample(Fmp4.avcc(au), t, key));
         }
     }
 
-    private void onAudio(byte[] adts, long ptsUs, int g) {
+    private void onAudio(byte[] aac, long sampleTime, int g) {
         synchronized (mux) {
-            if (!alive(g) || seg == null) return;
-            mux.writeAudio(adts, ptsUs * 9 / 100 + PTS_OFFSET_90K);
+            if (!alive(g) || initSegment == null) return;
+            pendingAudio.add(new Fmp4.Sample(aac, sampleTime, true));
         }
     }
 
-    private String playlist() {
+    /**
+     * Sends the init segment, then every new fragment as it is made, starting at the
+     * most recent one: the TV joins near live and keeps one long connection.
+     */
+    private void streamTo(OutputStream out, int g) throws IOException {
+        byte[] init;
+        int next;
         synchronized (mux) {
             long until = System.currentTimeMillis() + 20_000;
-            // Hold the first request until there is enough to start smoothly.
-            while (running && segments.size() < 3 && System.currentTimeMillis() < until) {
+            while (alive(g) && (initSegment == null || fragments.isEmpty()) && System.currentTimeMillis() < until) {
                 try { mux.wait(500); } catch (InterruptedException ignored) {}
             }
-            double max = 2;
-            for (Segment g : segments) max = Math.max(max, g.dur);
-            StringBuilder s = new StringBuilder("#EXTM3U\n#EXT-X-VERSION:3\n#EXT-X-TARGETDURATION:" + (int) Math.ceil(max) + "\n");
-            int skip = Math.max(0, segments.size() - LIST);
-            int n = 0;
-            for (Segment g : segments) {
-                if (n++ < skip) continue;
-                if (s.indexOf("#EXT-X-MEDIA-SEQUENCE") < 0) s.append("#EXT-X-MEDIA-SEQUENCE:").append(g.seq).append('\n');
-                s.append(String.format(Locale.US, "#EXTINF:%.3f,\nseg%d.ts\n", g.dur, g.seq));
-            }
-            return s.toString();
+            if (initSegment == null || fragments.isEmpty()) throw new IOException("stream not ready");
+            init = initSegment;
+            // Join at the newest fragment that starts with a keyframe, so the picture decodes.
+            next = fragments.peekLast().seq;
+            for (Fragment f : fragments) if (f.key) next = f.seq;
         }
-    }
-
-    private byte[] segment(long seq) {
-        synchronized (mux) { for (Segment g : segments) if (g.seq == seq) return g.data; }
-        return null;
+        String h = "HTTP/1.1 200 OK\r\n"
+                + "Content-Type: video/mp4\r\n"
+                + "Cache-Control: no-cache, no-store\r\n"
+                + "Access-Control-Allow-Origin: *\r\n"
+                + "Connection: close\r\n\r\n";
+        out.write(h.getBytes(StandardCharsets.US_ASCII));
+        out.write(init);
+        out.flush();
+        while (alive(g)) {
+            byte[] data = null;
+            synchronized (mux) {
+                Fragment first = fragments.peekFirst();
+                // TV fell behind (Wi-Fi hiccup): skip to the newest fragment so the delay
+                // never builds up over the session.
+                Fragment last = fragments.peekLast();
+                if (first != null && last != null && (next < first.seq || last.seq - next > 6)) {
+                    for (Fragment f : fragments) if (f.key) next = f.seq;   // back to live, at a keyframe
+                }
+                for (Fragment f : fragments) if (f.seq == next) { data = f.data; break; }
+                if (data == null) { try { mux.wait(1000); } catch (InterruptedException ignored) {} continue; }
+            }
+            out.write(data);
+            out.flush();
+            next++;
+            lastRequest = System.currentTimeMillis();
+        }
     }
 
     // ------------------------------------------------------------------ http
@@ -551,12 +593,12 @@ public final class TvStream {
         while (alive(g) && ss != null && !ss.isClosed()) {
             try {
                 Socket s = ss.accept();
-                thread("tv-req", () -> handle(s));
+                thread("tv-req", () -> handle(s, g));
             } catch (IOException e) { break; }
         }
     }
 
-    private void handle(Socket s) {
+    private void handle(Socket s, int g) {
         try (Socket sock = s) {
             sock.setSoTimeout(10_000);
             InputStream in = sock.getInputStream();
@@ -571,13 +613,14 @@ public final class TvStream {
             lastRequest = System.currentTimeMillis();
             OutputStream out = sock.getOutputStream();
             if ("OPTIONS".equals(method)) { respond(out, 204, "text/plain", new byte[0]); return; }
-            if (path.endsWith(".m3u8")) {
-                respond(out, 200, "application/vnd.apple.mpegurl", playlist().getBytes(StandardCharsets.UTF_8));
-            } else if (path.startsWith("/seg") && path.endsWith(".ts")) {
-                byte[] d = null;
-                try { d = segment(Long.parseLong(path.substring(4, path.length() - 3))); } catch (NumberFormatException ignored) {}
-                if (d == null) respond(out, 404, "text/plain", "gone".getBytes(StandardCharsets.UTF_8));
-                else respond(out, 200, "video/mp2t", d);
+            if (path.equals("/live.mp4")) {
+                if ("HEAD".equals(method)) {
+                    out.write(("HTTP/1.1 200 OK\r\nContent-Type: video/mp4\r\nAccess-Control-Allow-Origin: *\r\nConnection: close\r\n\r\n").getBytes(StandardCharsets.US_ASCII));
+                    out.flush();
+                    return;
+                }
+                sock.setSoTimeout(0);
+                streamTo(out, g);
             } else respond(out, 404, "text/plain", "not found".getBytes(StandardCharsets.UTF_8));
         } catch (IOException ignored) {
         }
